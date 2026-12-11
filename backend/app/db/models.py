@@ -202,17 +202,22 @@ class InvestigationCase(Base):
     def ai_mode(self):
         report = self.sar_narrative_json or {}
         fd = report.get("filing_decision") or {}
-        modes = []
-        if fd.get("mode"):
-            modes.append(str(fd["mode"]))
-        if report.get("mode"):
-            modes.append(str(report["mode"]))
-        if any(m in {"llm", "groq", "anthropic", "openai_compatible"} for m in modes):
+        reas = self.reasoning_json or {}
+        modes = [
+            str(m).lower()
+            for m in (
+                report.get("mode"),
+                fd.get("narrative_mode"),
+                fd.get("mode"),
+                reas.get("mode"),
+            )
+            if m
+        ]
+        if any(m in {"llm", "cached", "groq", "anthropic", "openai_compatible"} for m in modes):
             return "llm"
-        if any("ml" in m for m in modes):
+        dec_mode = str(fd.get("decision_mode") or "").lower()
+        if "ml" in dec_mode or any("ml" in m for m in modes):
             return "ml"
-        if modes:
-            return modes[0]
         return "fallback"
     
     created_at = Column(DateTime, default=datetime.datetime.utcnow)

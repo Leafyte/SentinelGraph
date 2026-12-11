@@ -371,9 +371,25 @@ class LLMService:
             except httpx.HTTPStatusError as exc:
                 last_err = exc
                 status = exc.response.status_code if exc.response is not None else 0
-                # Retry on rate limit (429) or transient 5xx
+                # Retry on rate limit (429) or transient 5xx, honoring provider Retry-After / wait hints
                 if status in {429, 500, 502, 503, 504} and attempt < max_retries:
-                    time.sleep(min(2.0, 0.25 * (2 ** attempt)))
+                    delay = min(2.0, 0.25 * (2 ** attempt))
+                    if status == 429:
+                        retry_hdr = exc.response.headers.get("retry-after") if exc.response is not None else None
+                        if retry_hdr:
+                            try:
+                                delay = max(delay, float(retry_hdr) + 0.25)
+                            except ValueError:
+                                pass
+                        else:
+                            m = re.search(r"try again in\s+(\d+(?:\.\d+)?)\s*(ms|s)", str(exc), flags=re.IGNORECASE)
+                            if m:
+                                val = float(m.group(1))
+                                delay = (val / 1000.0 if m.group(2).lower() == "ms" else val) + 0.3
+                            else:
+                                delay = min(6.0, 2.0 * (attempt + 1))
+                        delay = min(delay, 12.0)
+                    time.sleep(delay)
                     continue
                 raise
             except (httpx.TimeoutException, httpx.TransportError) as exc:
@@ -888,12 +904,51 @@ class LLMService:
                 "uncertainty_notes": uncertainties,
             }
 
+        # Compact assembled_case so prompts stay well under provider TPM limits (~1k tokens vs 13k+ raw dump)
+        ev_block = assembled_case.get("evidence") or {}
+        graph_block = assembled_case.get("graph_data") or {}
+        beh_block = assembled_case.get("behavior_data") or {}
+        doc_block = assembled_case.get("document_data") or {}
+        intel_block = assembled_case.get("intelligence_data") or {}
+        compact_case = {
+            "account_ids": list(ev_block.get("account_ids") or [])[:10],
+            "recent_transactions_sample": [
+                {
+                    "txn_id": t.get("txn_id"),
+                    "from": t.get("sender_account_id"),
+                    "to": t.get("receiver_account_id"),
+                    "amount": t.get("amount"),
+                    "type": t.get("txn_type"),
+                    "ts": str(t.get("timestamp", ""))[:19],
+                }
+                for t in (ev_block.get("recent_transactions") or [])[:12]
+            ],
+            "total_recent_txns": len(ev_block.get("recent_transactions") or []),
+            "graph_summary": {
+                "node_count": len(graph_block.get("nodes") or []),
+                "edge_count": len(graph_block.get("edges") or []),
+                "total_counterparties": graph_block.get("total_counterparties", 0),
+                "high_risk_connections_count": graph_block.get("high_risk_connections_count", 0),
+                "cycles_detected": len(graph_block.get("cycles") or []),
+            },
+            "behavior_summary": {
+                k: v for k, v in beh_block.items() if isinstance(v, (int, float, str, bool))
+            },
+            "document_summary": {
+                k: v for k, v in doc_block.items() if isinstance(v, (int, float, str, bool))
+            },
+            "intelligence_summary": {
+                k: v for k, v in intel_block.items() if isinstance(v, (int, float, str, bool))
+            },
+            "tool_agent_cited_ids": list((ev_block.get("tool_agent") or {}).get("cited_evidence_ids") or [])[:12],
+        }
+
         sys_prompt = "You are a Senior AML Forensics Investigator. Synthesize evidence, test hypotheses, cite evidence IDs, and determine if more evidence is needed."
         usr_prompt = (
             f"Current Iteration: {iteration_count}\n"
-            f"Hypotheses: {json.dumps(hypotheses, default=str)}\n"
-            f"{wrap_untrusted_data('ASSEMBLED_CASE_EVIDENCE', assembled_case)}\n\n"
-            f'Respond in JSON: {{"synthesis_summary":"...","evaluated_hypotheses":[{{"hypothesis_id":"H1","status":"SUPPORTED","updated_probability":0.85,"key_corroborating_facts":["..."],"contradicting_facts":["..."]}}],"confidence_score":0.85,"needs_more_evidence":false,"missing_evidence_reasons":[]}}'
+            f"Hypotheses: {json.dumps(hypotheses[:4], default=str)}\n"
+            f"{wrap_untrusted_data('ASSEMBLED_CASE_EVIDENCE', compact_case)}\n\n"
+            f'Respond in JSON: {{"synthesis_summary":"...","evaluated_hypotheses":[{{"hypothesis_id":"H1","status":"SUPPORTED","updated_probability":0.85,"key_corroborating_facts":["..."],"contradicting_facts":["..."]}}],"confidence_score":0.85,"needs_more_evidence":false,"missing_evidence_reasons":[],"cited_evidence_ids":["TXN_..."],"uncertainty_notes":["..."]}}'
         )
         pii_ctx = {
             "names": [customer_info.get("full_name", "")] if customer_info else [],

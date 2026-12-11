@@ -45,7 +45,12 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
       : Math.round(Number(caseData.final_risk_score || 0));
 
   const fileByDate = decision.file_by_date || caseData.file_by_date;
-  const filingMode = decision.mode || report.mode || caseData.ai_mode || 'fallback';
+  const filingMode =
+    (report.mode && report.mode !== 'fallback' ? report.mode : null) ||
+    (decision.narrative_mode && decision.narrative_mode !== 'fallback' ? decision.narrative_mode : null) ||
+    (caseData.ai_mode && caseData.ai_mode !== 'fallback' ? caseData.ai_mode : null) ||
+    decision.decision_mode ||
+    'fallback';
 
   if (!decision.decision) {
     return (

@@ -17,7 +17,7 @@ export const AiSourceBadge: React.FC<AiSourceBadgeProps> = ({ mode, label, inver
   const m = (mode || 'fallback').toLowerCase();
   let text = label;
   if (!text) {
-    if (m === 'llm' || m === 'groq' || m === 'anthropic' || m === 'openai_compatible' || m === 'live_groq') {
+    if (m === 'llm' || m === 'cached' || m === 'groq' || m === 'anthropic' || m === 'openai_compatible' || m === 'live_groq') {
       text = 'LLM';
     } else if (m.includes('ml')) {
       text = 'ML MODEL';
