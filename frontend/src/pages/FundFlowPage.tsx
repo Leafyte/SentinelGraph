@@ -57,7 +57,7 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
       });
     }
     const labels = ['Hop 0 · Origin', 'Hop 1 · Mule Hub', 'Hop 2 · Layering', 'Hop 3 · Dispersion', 'Hop 4+ · Exit'];
-    const bgs = ['bg-[#c2dcff]', 'bg-[#fce2e8]', 'bg-[#edcbf6]', 'bg-[#d8c7fa]', 'bg-[#c2ffe1]'];
+    const bgs = ['bg-[#102e44] text-white', 'bg-[#e74a44] text-white', 'bg-[#f59e0b] text-white', 'bg-[#009bbe] text-white', 'bg-[#15be74] text-white'];
     return Object.keys(byHop)
       .map(Number)
       .sort((a, b) => a - b)
@@ -339,8 +339,10 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
                 key={k}
                 type="button"
                 onClick={() => setSubTab(k)}
-                className={`px-4 py-1.5 rounded-full border-2 border-[#1f5757] font-mono text-xs font-bold uppercase transition-colors ${
-                  subTab === k ? 'bg-[#1f5757] text-[#5cfbb0]' : 'bg-white text-[#1f5757] hover:bg-[#c2f6ff]'
+                className={`px-4 py-1.5 rounded-[6px] border font-mono text-xs font-bold uppercase transition-colors ${
+                  subTab === k
+                    ? 'bg-[#070707] text-white border-[#070707]'
+                    : 'bg-white text-[#4d4d4d] border-[#dedede] hover:border-[#009bbe] hover:text-[#070707]'
                 }`}
               >
                 {lbl}
@@ -356,27 +358,27 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
                 <div className="flex items-stretch gap-3 overflow-x-auto pb-2">
                   {hopLanes.map((lane, lIdx) => (
                     <React.Fragment key={lane.hop}>
-                      <div className="min-w-[210px] flex-1 rounded-3xl border-2 border-[#1f5757] bg-white overflow-hidden flex flex-col">
-                        <div className={`px-3.5 py-2.5 border-b-2 border-[#1f5757] ${lane.bg} flex items-center justify-between`}>
+                      <div className="min-w-[210px] flex-1 rounded-xl border border-[#dedede] bg-white overflow-hidden flex flex-col">
+                        <div className={`px-3.5 py-2.5 ${lane.bg} flex items-center justify-between`}>
                           <span className="font-display text-xs font-bold uppercase">{lane.title}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0] font-mono text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-black/25 text-white font-mono text-[10px] font-bold">
                             {lane.nodes.length}
                           </span>
                         </div>
-                        <div className="p-3 space-y-2 flex-1">
+                        <div className="p-3 space-y-2 flex-1 bg-[#f5f5f5]/50">
                           {lane.nodes.slice(0, 8).map((n) => (
                             <div
                               key={n.account}
-                              className="p-2.5 rounded-2xl border-2 border-[#1f5757] bg-[#f8faff] space-y-1"
+                              className="p-2.5 rounded-lg border border-[#dedede] bg-white space-y-1"
                             >
-                              <div className="font-mono text-xs font-bold truncate" title={n.account}>
+                              <div className="font-mono text-xs font-bold text-[#070707] truncate" title={n.account}>
                                 {n.account}
                               </div>
                               <div className="flex items-center justify-between font-mono text-[10px]">
-                                <span className="px-2 py-0.5 rounded-full bg-[#5cfbb0] border border-[#1f5757] font-bold tabular-nums">
+                                <span className="px-2 py-0.5 rounded bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] font-bold tabular-nums">
                                   ₹{Math.round(n.amount).toLocaleString('en-IN')}
                                 </span>
-                                <span className="opacity-75">{n.paths} path{n.paths === 1 ? '' : 's'}</span>
+                                <span className="text-[#898989]">{n.paths} path{n.paths === 1 ? '' : 's'}</span>
                               </div>
                             </div>
                           ))}
@@ -384,8 +386,8 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
                       </div>
                       {lIdx < hopLanes.length - 1 && (
                         <div className="flex items-center justify-center shrink-0">
-                          <span className="h-8 w-8 rounded-full border-2 border-[#1f5757] bg-[#5cfbb0] flex items-center justify-center shadow-brutal-sm">
-                            <ArrowRight className="h-4 w-4" />
+                          <span className="h-7 w-7 rounded-full border border-[#dedede] bg-[#070707] text-[#46daff] flex items-center justify-center shadow-sm">
+                            <ArrowRight className="h-3.5 w-3.5" />
                           </span>
                         </div>
                       )}
@@ -398,46 +400,46 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
 
           {subTab === 'burst' && (
             <div className="brutal-card p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#1f5757] pb-2">
-                <h3 className="font-display text-sm font-bold uppercase">Credit / Debit Velocity Burst</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebebeb] pb-2">
+                <h3 className="font-display text-sm font-bold uppercase text-[#070707]">Credit / Debit Velocity Burst</h3>
                 <div className="flex items-center gap-2 font-mono text-[10px] font-bold">
-                  <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#5cfbb0]">▲ INFLOW</span>
-                  <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8]">▼ OUTFLOW</span>
+                  <span className="px-2 py-0.5 rounded bg-[#15be74]/15 text-[#0d7a4a]">▲ INFLOW</span>
+                  <span className="px-2 py-0.5 rounded bg-[#ffece8] text-[#ba2c2a]">▼ OUTFLOW</span>
                 </div>
               </div>
               {burstData.length === 0 ? (
-                <div className="h-56 flex items-center justify-center font-mono text-xs">
+                <div className="h-56 flex items-center justify-center font-mono text-xs text-[#898989]">
                   NO TIMELINE TRANSFERS AVAILABLE FOR BURST CHART.
                 </div>
               ) : (
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={burstData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                      <XAxis dataKey="label" stroke="#1f5757" fontSize={10} tickLine={false} />
+                      <XAxis dataKey="label" stroke="#696969" fontSize={10} tickLine={false} />
                       <YAxis
-                        stroke="#1f5757"
+                        stroke="#696969"
                         fontSize={10}
                         tickLine={false}
                         tickFormatter={(v) => `₹${Math.abs(Math.round(v / 1000))}k`}
                       />
-                      <ReferenceLine y={0} stroke="#1f5757" strokeWidth={2} />
+                      <ReferenceLine y={0} stroke="#070707" strokeWidth={1.5} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#FFFFFF',
-                          border: '2px solid #1f5757',
-                          borderRadius: '14px',
-                          boxShadow: '3px 3px 0px #1f5757',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #dedede',
+                          borderRadius: '10px',
+                          boxShadow: 'rgba(0,0,0,0.08) 0px 2px 10px',
                           fontSize: '11px',
-                          color: '#1f5757',
+                          color: '#070707',
                         }}
                         formatter={(_v: any, _n: any, props: any) => [
                           `${props?.payload?.direction} · ₹${Number(props?.payload?.absAmount || 0).toLocaleString('en-IN')}`,
                           props?.payload?.txn || 'Transfer',
                         ]}
                       />
-                      <Bar dataKey="signed" barSize={20} radius={[6, 6, 6, 6]} stroke="#1f5757" strokeWidth={1.5}>
+                      <Bar dataKey="signed" barSize={18} radius={[4, 4, 4, 4]}>
                         {burstData.map((entry, idx) => (
-                          <Cell key={`burst-${idx}`} fill={entry.signed >= 0 ? '#5cfbb0' : '#fce2e8'} />
+                          <Cell key={`burst-${idx}`} fill={entry.signed >= 0 ? '#15be74' : '#e74a44'} />
                         ))}
                       </Bar>
                     </BarChart>

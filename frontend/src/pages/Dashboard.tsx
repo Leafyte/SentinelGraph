@@ -21,25 +21,14 @@ import { alertTypeLabel, byReviewOrder } from '../labels';
 
 const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
 const SEVERITY_META: Record<string, { label: string; fillClass: string; swatchClass: string }> = {
-  CRITICAL: { label: 'Critical', fillClass: 'bg-[#fce2e8]', swatchClass: 'bg-[#fce2e8] border-2 border-[#1f5757]' },
-  HIGH: {
-    label: 'High',
-    fillClass: 'bg-[#edcbf6] border-l-2 border-[#1f5757]',
-    swatchClass: 'bg-[#edcbf6] border-2 border-[#1f5757]',
-  },
-  MEDIUM: {
-    label: 'Medium',
-    fillClass: 'bg-[#c2dcff] border-l-2 border-[#1f5757]',
-    swatchClass: 'bg-[#c2dcff] border-2 border-[#1f5757]',
-  },
-  LOW: {
-    label: 'Low',
-    fillClass: 'bg-[#d9f4cd] border-l-2 border-[#1f5757]',
-    swatchClass: 'bg-[#d9f4cd] border-2 border-[#1f5757]',
-  },
+  CRITICAL: { label: 'Critical', fillClass: 'bg-[#e74a44]', swatchClass: 'bg-[#e74a44]' },
+  HIGH: { label: 'High', fillClass: 'bg-[#ff6158]', swatchClass: 'bg-[#ff6158]' },
+  MEDIUM: { label: 'Medium', fillClass: 'bg-[#f59e0b]', swatchClass: 'bg-[#f59e0b]' },
+  LOW: { label: 'Low', fillClass: 'bg-[#15be74]', swatchClass: 'bg-[#15be74]' },
 };
 
-const PALETTE = ['#5cfbb0', '#c2cdff', '#edcbf6', '#c2f6ff', '#fce2e8', '#d9f4cd', '#d8c7fa', '#c2dcff'];
+// Unit21 DTCG brand + tertiary chart palette
+const PALETTE = ['#e74a44', '#009bbe', '#102e44', '#15be74', '#0c8ce9', '#ff6158', '#d5bdff', '#ffe071'];
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -86,37 +75,21 @@ export const Dashboard: React.FC = () => {
     ? SEVERITY_ORDER.reduce((sum, s) => sum + (stats.severity_breakdown?.[s] || 0), 0)
     : 0;
 
-  // Stepped AI Workload Funnel (log-normalized width so every step stays crisp and visible)
   const funnelSteps = [
-    { label: 'Ledger Txns', value: stats?.total_transactions ?? 0, widthPct: 100, bg: 'bg-[#c2f6ff]' },
-    {
-      label: 'Alerts Raised',
-      value: stats?.total_alerts ?? 0,
-      widthPct: 74,
-      bg: 'bg-[#c2cdff]',
-    },
-    {
-      label: 'AI Investigated',
-      value: stats?.total_cases_investigated ?? cases.length,
-      widthPct: 52,
-      bg: 'bg-[#d8c7fa]',
-    },
-    {
-      label: 'STRs Flagged',
-      value: strCases,
-      widthPct: 34,
-      bg: 'bg-[#5cfbb0]',
-    },
+    { label: 'Ledger Txns', value: stats?.total_transactions ?? 0, widthPct: 100, bg: 'bg-[#102e44] text-white' },
+    { label: 'Alerts Raised', value: stats?.total_alerts ?? 0, widthPct: 74, bg: 'bg-[#009bbe] text-white' },
+    { label: 'AI Investigated', value: stats?.total_cases_investigated ?? cases.length, widthPct: 52, bg: 'bg-[#ff6158] text-white' },
+    { label: 'STRs Flagged', value: strCases, widthPct: 34, bg: 'bg-[#e74a44] text-white' },
   ];
 
   return (
     <div className="space-y-5">
-      {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-dashed border-[#1f5757]">
-        <div className="flex items-center gap-3">
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Overview</h1>
-          <span className="font-mono text-[10px] font-bold uppercase px-3 py-0.5 rounded-full border-2 border-[#1f5757] bg-[#c2ffe1]">
-            LIVE TELEMETRY
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dedede]">
+        <div className="flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">Overview</h1>
+          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-[5px] bg-[#15be74]/15 text-[#0d7a4a] border border-[#15be74]/30">
+            LIVE OPS
           </span>
         </div>
 
@@ -125,7 +98,7 @@ export const Dashboard: React.FC = () => {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="p-2 bg-white text-[#1f5757] brutal-btn hover:bg-[#c2f6ff]"
+            className="p-2 rounded-[6px] bg-white border border-[#dedede] text-[#4d4d4d] hover:text-[#070707] hover:border-[#ababab] transition-colors"
             title="Refresh"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -137,7 +110,7 @@ export const Dashboard: React.FC = () => {
                 ? navigate(`/investigations/${pendingReview[0].case_id}`)
                 : navigate('/investigations')
             }
-            className="px-4 py-1.5 bg-[#5cfbb0] text-[#1f5757] font-mono text-xs font-bold uppercase brutal-btn hover:bg-[#1f5757] hover:text-[#5cfbb0] inline-flex items-center gap-1.5"
+            className="px-4 py-1.5 rounded-[6px] bg-[#e74a44] text-white font-mono text-xs font-bold uppercase hover:bg-[#ba2c2a] inline-flex items-center gap-1.5 shadow-sm transition-colors"
           >
             <span>{pendingReview.length > 0 ? `Review next (${pendingReview.length})` : 'Open cases'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -146,27 +119,27 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {error && (
-        <div className="px-4 py-2 rounded-full border-2 border-[#1f5757] bg-[#fce2e8] font-mono text-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-2 rounded-lg border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-mono text-xs flex items-center justify-between gap-3">
           <span>[ERROR] {error}</span>
-          <button type="button" onClick={loadData} className="px-3 py-0.5 rounded-full bg-[#1f5757] text-white font-bold uppercase">
+          <button type="button" onClick={loadData} className="px-3 py-0.5 rounded bg-[#e74a44] text-white font-bold uppercase">
             Retry
           </button>
         </div>
       )}
 
-      {/* Row 1: 4 Pastel KPI Cards */}
+      {/* Row 1: 4 Enterprise KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => navigate('/alerts')}
-          className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#c2cdff] text-[#1f5757] p-5 text-left hover:bg-[#c2dcff] transition-colors"
+          className="brutal-card border-t-4 border-t-[#009bbe] p-5 text-left hover:shadow-md transition-all"
         >
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Total alerts</div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">Total alerts</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="text-3xl font-bold font-mono tabular-nums">
+            <span className="text-3xl font-bold font-mono tabular-nums text-[#070707]">
               {stats ? stats.total_alerts.toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] bg-white">
+            <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-[#f0fbfe] text-[#005870] font-bold">
               {stats?.pending_alerts ?? 0} open
             </span>
           </div>
@@ -175,14 +148,14 @@ export const Dashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/investigations')}
-          className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#c2ffe1] text-[#1f5757] p-5 text-left hover:bg-[#5cfbb0] transition-colors"
+          className="brutal-card border-t-4 border-t-[#15be74] p-5 text-left hover:shadow-md transition-all"
         >
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">AI cases</div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">AI cases</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="text-3xl font-bold font-mono tabular-nums">
+            <span className="text-3xl font-bold font-mono tabular-nums text-[#070707]">
               {stats ? stats.total_cases_investigated.toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0]">
+            <span className="text-[11px] font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[#15be74]/15 text-[#0d7a4a]">
               {pendingReview.length} to sign
             </span>
           </div>
@@ -191,14 +164,14 @@ export const Dashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/alerts')}
-          className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#1f5757] text-white p-5 text-left hover:bg-[#fce2e8] hover:text-[#1f5757] transition-colors"
+          className="rounded-2xl u21-dark-surface border border-[#333333] border-t-4 border-t-[#e74a44] shadow-md p-5 text-left hover:border-[#e74a44] transition-all"
         >
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5cfbb0]">Critical</div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#ff6158]">Critical alerts</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="text-3xl font-bold font-mono tabular-nums">
+            <span className="text-3xl font-bold font-mono tabular-nums text-white">
               {stats ? (stats.severity_breakdown?.CRITICAL || 0).toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border border-[#5cfbb0] bg-[#fce2e8] text-[#1f5757] font-bold">
+            <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-[#e74a44] text-white font-bold">
               {stats?.severity_breakdown?.HIGH || 0} high
             </span>
           </div>
@@ -207,31 +180,30 @@ export const Dashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/search')}
-          className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#c2f6ff] text-[#1f5757] p-5 text-left hover:bg-[#d8c7fa] transition-colors"
+          className="brutal-card border-t-4 border-t-[#102e44] p-5 text-left hover:shadow-md transition-all"
         >
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Transactions</div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">Transactions</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="text-3xl font-bold font-mono tabular-nums">
+            <span className="text-3xl font-bold font-mono tabular-nums text-[#070707]">
               {stats ? stats.total_transactions.toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] bg-white">
+            <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-[#ebebeb] text-[#333333] font-bold">
               {stats ? stats.total_customers.toLocaleString('en-IN') : 0} cust.
             </span>
           </div>
         </button>
       </div>
 
-      {/* Row 2: AI Triage Funnel + Typology Donut Chart */}
+      {/* Row 2: AI Investigation Funnel + Typology Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* AI Triage Funnel */}
         <section className="lg:col-span-6 brutal-card p-5 space-y-4">
-          <div className="flex items-center justify-between border-b-2 border-dashed border-[#1f5757] pb-2">
-            <h2 className="font-display text-sm font-bold uppercase">AI Investigation Funnel</h2>
+          <div className="flex items-center justify-between border-b border-[#ebebeb] pb-2.5">
+            <h2 className="font-display text-sm font-bold uppercase text-[#070707]">AI Investigation Funnel</h2>
             {evaluation?.metrics_json && (
               <button
                 type="button"
                 onClick={() => navigate('/evaluation')}
-                className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#d9f4cd] hover:bg-[#5cfbb0]"
+                className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] hover:bg-[#009bbe] hover:text-white transition-colors"
               >
                 F1 {(evaluation.metrics_json.filing.f1 * 100).toFixed(0)}% · CAUGHT {(evaluation.metrics_json.fact_check.corruption_catch_rate * 100).toFixed(0)}% →
               </button>
@@ -241,13 +213,13 @@ export const Dashboard: React.FC = () => {
           <div className="space-y-3 py-1">
             {funnelSteps.map((step, i) => (
               <div key={step.label} className="space-y-1">
-                <div className="flex items-center justify-between font-mono text-xs font-bold">
+                <div className="flex items-center justify-between font-mono text-xs font-bold text-[#333333]">
                   <span>{i + 1}. {step.label}</span>
-                  <span className="tabular-nums">{step.value.toLocaleString('en-IN')}</span>
+                  <span className="tabular-nums text-[#070707]">{step.value.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="h-8 w-full rounded-full border-2 border-[#1f5757] bg-[#f5f7ff] overflow-hidden p-0.5">
+                <div className="h-7 w-full rounded-[6px] bg-[#f5f5f5] border border-[#dedede] overflow-hidden p-0.5">
                   <div
-                    className={`h-full rounded-full border border-[#1f5757] ${step.bg} flex items-center justify-end pr-3 font-mono text-[10px] font-bold transition-all`}
+                    className={`h-full rounded-[4px] ${step.bg} flex items-center justify-end pr-2.5 font-mono text-[10px] font-bold transition-all`}
                     style={{ width: `${step.widthPct}%` }}
                   >
                     {step.value.toLocaleString('en-IN')}
@@ -258,17 +230,16 @@ export const Dashboard: React.FC = () => {
           </div>
         </section>
 
-        {/* Alert Typology Donut Chart */}
         <section className="lg:col-span-6 brutal-card p-5 space-y-3">
-          <div className="flex items-center justify-between border-b-2 border-dashed border-[#1f5757] pb-2">
-            <h2 className="font-display text-sm font-bold uppercase">Typology Share</h2>
-            <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#e2cbf6]">
+          <div className="flex items-center justify-between border-b border-[#ebebeb] pb-2.5">
+            <h2 className="font-display text-sm font-bold uppercase text-[#070707]">Typology Share</h2>
+            <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#ebebeb] text-[#4d4d4d]">
               {typeData.length} PATTERNS
             </span>
           </div>
 
           {typeData.length === 0 ? (
-            <div className="h-56 flex items-center justify-center font-mono text-xs">NO DATA.</div>
+            <div className="h-56 flex items-center justify-center font-mono text-xs text-[#898989]">NO DATA.</div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
               <div className="sm:col-span-6 h-56">
@@ -283,7 +254,7 @@ export const Dashboard: React.FC = () => {
                       innerRadius={48}
                       outerRadius={84}
                       paddingAngle={2}
-                      stroke="#1f5757"
+                      stroke="#ffffff"
                       strokeWidth={2}
                     >
                       {typeData.map((entry, idx) => (
@@ -292,12 +263,12 @@ export const Dashboard: React.FC = () => {
                     </Pie>
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        border: '2px solid #1f5757',
-                        borderRadius: '14px',
-                        boxShadow: '3px 3px 0px #1f5757',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #dedede',
+                        borderRadius: '10px',
+                        boxShadow: 'rgba(0,0,0,0.08) 0px 2px 10px',
                         fontSize: '11px',
-                        color: '#1f5757',
+                        color: '#070707',
                       }}
                     />
                   </PieChart>
@@ -307,16 +278,16 @@ export const Dashboard: React.FC = () => {
                 {typeData.slice(0, 7).map((t, idx) => (
                   <div
                     key={t.name}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-full border border-[#1f5757] bg-white font-mono text-[10px]"
+                    className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-[6px] border border-[#ebebeb] bg-[#f5f5f5]/70 font-mono text-[10px]"
                   >
-                    <span className="flex items-center gap-1.5 truncate font-bold">
+                    <span className="flex items-center gap-1.5 truncate font-bold text-[#333333]">
                       <span
-                        className="h-3 w-3 rounded-full border border-[#1f5757] shrink-0"
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: PALETTE[idx % PALETTE.length] }}
                       />
                       <span className="truncate">{t.name}</span>
                     </span>
-                    <span className="tabular-nums font-bold shrink-0">{t.count}</span>
+                    <span className="tabular-nums font-bold text-[#070707] shrink-0">{t.count}</span>
                   </div>
                 ))}
               </div>
@@ -325,39 +296,39 @@ export const Dashboard: React.FC = () => {
         </section>
       </div>
 
-      {/* Row 3: Bar Chart + Severity Distribution */}
+      {/* Row 3: Bar Chart + Severity Mix */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-7 brutal-card p-5 space-y-3">
-          <div className="border-b-2 border-dashed border-[#1f5757] pb-2 flex items-center justify-between">
-            <h2 className="font-display text-sm font-bold uppercase">Alerts by Pattern</h2>
+          <div className="border-b border-[#ebebeb] pb-2.5 flex items-center justify-between">
+            <h2 className="font-display text-sm font-bold uppercase text-[#070707]">Alerts by Pattern</h2>
             <button
               type="button"
               onClick={() => navigate('/alerts')}
-              className="font-mono text-[10px] font-bold uppercase underline"
+              className="font-mono text-[10px] font-bold uppercase text-[#009bbe] hover:underline"
             >
               Scatter plot →
             </button>
           </div>
           {typeData.length === 0 ? (
-            <div className="h-56 flex items-center justify-center font-mono text-xs">NO DATA.</div>
+            <div className="h-56 flex items-center justify-center font-mono text-xs text-[#898989]">NO DATA.</div>
           ) : (
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={typeData} layout="vertical" margin={{ top: 4, right: 20, left: 10, bottom: 4 }}>
-                  <XAxis type="number" stroke="#1f5757" fontSize={10} tickLine={false} />
-                  <YAxis type="category" dataKey="name" width={165} stroke="#1f5757" fontSize={10} tickLine={false} />
+                  <XAxis type="number" stroke="#696969" fontSize={10} tickLine={false} />
+                  <YAxis type="category" dataKey="name" width={165} stroke="#333333" fontSize={10} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(194, 246, 255, 0.35)' }}
+                    cursor={{ fill: 'rgba(0, 155, 190, 0.06)' }}
                     contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      border: '2px solid #1f5757',
-                      borderRadius: '14px',
-                      boxShadow: '3px 3px 0px #1f5757',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #dedede',
+                      borderRadius: '10px',
+                      boxShadow: 'rgba(0,0,0,0.08) 0px 2px 10px',
                       fontSize: '11px',
-                      color: '#1f5757',
+                      color: '#070707',
                     }}
                   />
-                  <Bar dataKey="count" barSize={15} radius={[0, 999, 999, 0]} stroke="#1f5757" strokeWidth={1.5}>
+                  <Bar dataKey="count" barSize={14} radius={[0, 4, 4, 0]}>
                     {typeData.map((entry, idx) => (
                       <Cell key={entry.name} fill={PALETTE[idx % PALETTE.length]} />
                     ))}
@@ -369,15 +340,15 @@ export const Dashboard: React.FC = () => {
         </section>
 
         <section className="lg:col-span-5 brutal-card p-5 flex flex-col justify-between space-y-4">
-          <div className="border-b-2 border-dashed border-[#1f5757] pb-2">
-            <h2 className="font-display text-sm font-bold uppercase">Severity Mix</h2>
+          <div className="border-b border-[#ebebeb] pb-2.5">
+            <h2 className="font-display text-sm font-bold uppercase text-[#070707]">Severity Mix</h2>
           </div>
 
           {totalSeverity === 0 ? (
-            <div className="py-8 text-center font-mono text-xs">NO ALERTS.</div>
+            <div className="py-8 text-center font-mono text-xs text-[#898989]">NO ALERTS.</div>
           ) : (
             <div className="space-y-4">
-              <div className="h-6 w-full rounded-full border-2 border-[#1f5757] bg-white overflow-hidden flex">
+              <div className="h-4 w-full rounded-full bg-[#ebebeb] overflow-hidden flex">
                 {SEVERITY_ORDER.map((sev) => {
                   const count = stats?.severity_breakdown?.[sev] || 0;
                   if (count === 0) return null;
@@ -400,14 +371,14 @@ export const Dashboard: React.FC = () => {
                   return (
                     <div
                       key={sev}
-                      className="px-3 py-2 rounded-2xl border-2 border-[#1f5757] bg-white flex items-center justify-between text-xs font-mono"
+                      className="px-3 py-2 rounded-lg border border-[#dedede] bg-[#f5f5f5]/70 flex items-center justify-between text-xs font-mono"
                     >
-                      <span className="flex items-center gap-1.5 font-bold uppercase">
-                        <span className={`h-3 w-3 rounded-full inline-block ${SEVERITY_META[sev].swatchClass}`} />
+                      <span className="flex items-center gap-1.5 font-bold uppercase text-[#333333]">
+                        <span className={`h-2.5 w-2.5 rounded-full inline-block ${SEVERITY_META[sev].swatchClass}`} />
                         {SEVERITY_META[sev].label}
                       </span>
-                      <span className="tabular-nums font-bold">
-                        {count} <span className="opacity-70 text-[10px]">({pct.toFixed(0)}%)</span>
+                      <span className="tabular-nums font-bold text-[#070707]">
+                        {count} <span className="text-[#898989] text-[10px]">({pct.toFixed(0)}%)</span>
                       </span>
                     </div>
                   );
@@ -418,14 +389,14 @@ export const Dashboard: React.FC = () => {
         </section>
       </div>
 
-      {/* Row 4: Visual Priority Case Cards Strip (No heavy text tables) */}
+      {/* Row 4: Top Urgent Cases Strip */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-sm font-bold uppercase">Top Urgent Cases</h2>
+          <h2 className="font-display text-sm font-bold uppercase text-[#070707]">Top Urgent Cases</h2>
           <button
             type="button"
             onClick={() => navigate('/investigations')}
-            className="font-mono text-xs font-bold uppercase px-3 py-1 rounded-full border-2 border-[#1f5757] bg-[#c2dcff] hover:bg-[#5cfbb0] inline-flex items-center gap-1"
+            className="font-mono text-xs font-bold uppercase px-3 py-1 rounded-[6px] bg-[#070707] text-white hover:bg-[#009bbe] inline-flex items-center gap-1 transition-colors"
           >
             All lanes ({cases.length}) <ArrowRight className="h-3 w-3" />
           </button>
@@ -442,20 +413,20 @@ export const Dashboard: React.FC = () => {
                 key={c.case_id}
                 type="button"
                 onClick={() => navigate(`/investigations/${c.case_id}`)}
-                className="p-4 brutal-card text-left hover:bg-[#c2f6ff]/40 hover:-translate-y-0.5 transition-all flex items-center gap-3.5 group"
+                className="p-4 brutal-card text-left hover:border-[#009bbe] hover:shadow-md transition-all flex items-center gap-3.5 group"
               >
                 <ConfidenceRing
                   percent={conf}
-                  size={48}
-                  strokeWidth={5}
-                  color={c.filing_decision === 'FILE_STR' ? '#1f5757' : '#5cfbb0'}
+                  size={46}
+                  strokeWidth={4.5}
+                  color={c.filing_decision === 'FILE_STR' ? '#e74a44' : '#15be74'}
                 />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-display text-sm font-bold truncate">
+                    <span className="font-display text-sm font-bold text-[#070707] truncate">
                       {c.subject_name || c.case_id}
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0" />
+                    <ChevronRight className="h-4 w-4 text-[#898989] group-hover:text-[#009bbe] shrink-0" />
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <FilingBadge decision={c.filing_decision} tier={c.filing_tier} />

@@ -8,12 +8,12 @@ interface ConfidenceRingProps {
   label?: string;
 }
 
-/** Crisp SVG circular progress ring for AI confidence / score. */
+/** Unit21 clean circular SVG progress ring for AI confidence / score. */
 export const ConfidenceRing: React.FC<ConfidenceRingProps> = ({
   percent,
-  size = 46,
-  strokeWidth = 5,
-  color = '#5cfbb0',
+  size = 44,
+  strokeWidth = 4.5,
+  color = '#009bbe',
   label,
 }) => {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
@@ -33,7 +33,7 @@ export const ConfidenceRing: React.FC<ConfidenceRingProps> = ({
           cy={size / 2}
           r={r}
           fill="#ffffff"
-          stroke="#c2dcff"
+          stroke="#ebebeb"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -48,7 +48,7 @@ export const ConfidenceRing: React.FC<ConfidenceRingProps> = ({
           strokeLinecap="round"
         />
       </svg>
-      <span className="absolute font-mono text-[10px] font-bold tabular-nums text-[#1f5757]">
+      <span className="absolute font-mono text-[10px] font-bold tabular-nums text-[#070707]">
         {clamped}%
       </span>
     </div>
@@ -61,7 +61,7 @@ interface RiskRadialGaugeProps {
   band?: string;
 }
 
-/** Semicircle radial risk gauge (0–100) with pastel gradient zones & deep teal pointer. */
+/** Unit21 Semicircle radial risk gauge (0–100) using Emerald -> Gold -> Coral -> Primary Red. */
 export const RiskRadialGauge: React.FC<RiskRadialGaugeProps> = ({ score, confidencePct, band }) => {
   const s = Math.max(0, Math.min(100, Math.round(score)));
   const angleRad = Math.PI - (s / 100) * Math.PI;
@@ -84,39 +84,32 @@ export const RiskRadialGauge: React.FC<RiskRadialGaugeProps> = ({ score, confide
   return (
     <div className="flex flex-col items-center">
       <svg viewBox="0 0 220 124" className="w-full max-w-[230px] h-auto">
-        {/* Background track */}
-        <path d={arcPath(0, 100)} fill="none" stroke="#e9eefc" strokeWidth="18" strokeLinecap="round" />
-        {/* Low zone (0-34) */}
-        <path d={arcPath(0, 34)} fill="none" stroke="#5cfbb0" strokeWidth="16" strokeLinecap="round" />
-        {/* Medium zone (35-64) */}
-        <path d={arcPath(36, 64)} fill="none" stroke="#c2cdff" strokeWidth="16" />
-        {/* High zone (65-82) */}
-        <path d={arcPath(66, 82)} fill="none" stroke="#edcbf6" strokeWidth="16" />
-        {/* Critical zone (83-100) */}
-        <path d={arcPath(84, 100)} fill="none" stroke="#fce2e8" strokeWidth="16" strokeLinecap="round" />
-        {/* Outer outline */}
-        <path d={arcPath(0, 100)} fill="none" stroke="#1f5757" strokeWidth="2" />
+        <path d={arcPath(0, 100)} fill="none" stroke="#ebebeb" strokeWidth="14" strokeLinecap="round" />
+        <path d={arcPath(0, 34)} fill="none" stroke="#15be74" strokeWidth="14" strokeLinecap="round" />
+        <path d={arcPath(36, 64)} fill="none" stroke="#ffe071" strokeWidth="14" />
+        <path d={arcPath(66, 82)} fill="none" stroke="#ff6158" strokeWidth="14" />
+        <path d={arcPath(84, 100)} fill="none" stroke="#e74a44" strokeWidth="14" strokeLinecap="round" />
 
         {/* Needle */}
-        <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#1f5757" strokeWidth="4" strokeLinecap="round" />
-        <circle cx={cx} cy={cy} r="7" fill="#5cfbb0" stroke="#1f5757" strokeWidth="2.5" />
+        <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#070707" strokeWidth="3.5" strokeLinecap="round" />
+        <circle cx={cx} cy={cy} r="6.5" fill="#009bbe" stroke="#070707" strokeWidth="2" />
 
-        {/* Score readout */}
-        <text x={cx} y={cy - 22} textAnchor="middle" fill="#1f5757" fontSize="26" fontWeight="700" fontFamily="Comic Relief, sans-serif">
+        {/* Readout */}
+        <text x={cx} y={cy - 22} textAnchor="middle" fill="#070707" fontSize="28" fontWeight="700" fontFamily="DM Sans, sans-serif">
           {s}
         </text>
-        <text x={cx} y={cy + 18} textAnchor="middle" fill="#1f5757" fontSize="9.5" fontWeight="700" fontFamily="Comic Relief, monospace">
+        <text x={cx} y={cy + 18} textAnchor="middle" fill="#696969" fontSize="9" fontWeight="700" fontFamily="Space Mono, monospace">
           RISK / 100 · CONF {Math.round(confidencePct)}%
         </text>
-        <text x="20" y={cy + 16} textAnchor="middle" fill="#1f5757" fontSize="9" fontFamily="Comic Relief, monospace">
+        <text x="20" y={cy + 16} textAnchor="middle" fill="#898989" fontSize="9" fontFamily="Space Mono, monospace">
           0
         </text>
-        <text x="200" y={cy + 16} textAnchor="middle" fill="#1f5757" fontSize="9" fontFamily="Comic Relief, monospace">
+        <text x="200" y={cy + 16} textAnchor="middle" fill="#898989" fontSize="9" fontFamily="Space Mono, monospace">
           100
         </text>
       </svg>
       {band && (
-        <span className="mt-1 px-3 py-0.5 rounded-full border-2 border-[#1f5757] bg-[#c2f6ff] font-mono text-[10px] font-bold uppercase">
+        <span className="mt-1 px-2.5 py-0.5 rounded-[5px] border border-[#dedede] bg-[#f5f5f5] text-[#070707] font-mono text-[10px] font-bold uppercase">
           {band} RISK BAND
         </span>
       )}

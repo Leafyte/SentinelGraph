@@ -12,15 +12,16 @@ import { REVIEW_LABEL, byReviewOrder, formatDateTime } from '../labels';
 interface LaneDef {
   id: string;
   title: string;
-  headerBg: string;
+  accentBar: string;
+  badgeBg: string;
   ringColor: string;
   items: InvestigationCaseSummary[];
 }
 
 /**
- * Visual-First AI Cases Board:
- * 4 Kanban Swimlanes (Tier 1 Urgent · Tier 2/3 Priority · No STR Memo · Signed Off)
- * with circular confidence rings, minimal pills, 1-click Approve, plus optional List view.
+ * Unit21 Woblo AI Cases Board:
+ * 4 crisp Kanban swimlanes with top accent bars (#e74a44, #f59e0b, #15be74, #009bbe),
+ * confidence rings, minimal pills, 1-click Approve, plus List view toggle.
  */
 export const InvestigationsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -121,13 +122,13 @@ export const InvestigationsPage: React.FC = () => {
 
   const todo = cases.filter((c) => !c.analyst_review).length;
 
-  // Group into 4 visual swimlanes
   const lanes: LaneDef[] = [
     {
       id: 'tier1',
       title: 'Tier 1 · Urgent STR',
-      headerBg: 'bg-[#fce2e8]',
-      ringColor: '#1f5757',
+      accentBar: 'bg-[#e74a44]',
+      badgeBg: 'bg-[#e74a44] text-white',
+      ringColor: '#e74a44',
       items: shown.filter(
         (c) => !c.analyst_review && c.filing_decision === 'FILE_STR' && c.filing_tier === 'TIER_1_URGENT',
       ),
@@ -135,8 +136,9 @@ export const InvestigationsPage: React.FC = () => {
     {
       id: 'tier23',
       title: 'Tier 2/3 · STR Queue',
-      headerBg: 'bg-[#edcbf6]',
-      ringColor: '#d8c7fa',
+      accentBar: 'bg-[#f59e0b]',
+      badgeBg: 'bg-[#f59e0b] text-white',
+      ringColor: '#f59e0b',
       items: shown.filter(
         (c) => !c.analyst_review && c.filing_decision === 'FILE_STR' && c.filing_tier !== 'TIER_1_URGENT',
       ),
@@ -144,15 +146,17 @@ export const InvestigationsPage: React.FC = () => {
     {
       id: 'nofile',
       title: 'Auto-Close · No STR',
-      headerBg: 'bg-[#d9f4cd]',
-      ringColor: '#5cfbb0',
+      accentBar: 'bg-[#15be74]',
+      badgeBg: 'bg-[#15be74] text-white',
+      ringColor: '#15be74',
       items: shown.filter((c) => !c.analyst_review && c.filing_decision !== 'FILE_STR'),
     },
     {
       id: 'signed',
       title: 'Signed Off',
-      headerBg: 'bg-[#c2ffe1]',
-      ringColor: '#5cfbb0',
+      accentBar: 'bg-[#009bbe]',
+      badgeBg: 'bg-[#009bbe] text-white',
+      ringColor: '#009bbe',
       items: shown.filter((c) => !!c.analyst_review),
     },
   ];
@@ -164,26 +168,25 @@ export const InvestigationsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Compact Visual Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-dashed border-[#1f5757]">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Cases</h1>
-          <span className="px-3 py-0.5 rounded-full border-2 border-[#1f5757] bg-[#fce2e8] font-mono text-xs font-bold tabular-nums">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dedede]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">Cases</h1>
+          <span className="px-2.5 py-0.5 rounded-[5px] bg-[#ffece8] border border-[#ffccc4] text-[#ba2c2a] font-mono text-xs font-bold tabular-nums">
             {todo} TO REVIEW
           </span>
-          <span className="px-3 py-0.5 rounded-full border-2 border-[#1f5757] bg-[#c2ffe1] font-mono text-xs font-bold tabular-nums">
+          <span className="px-2.5 py-0.5 rounded-[5px] bg-[#15be74]/15 border border-[#15be74]/30 text-[#0d7a4a] font-mono text-xs font-bold tabular-nums">
             {cases.length - todo} DONE
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Board / List Toggle */}
-          <div className="inline-flex rounded-full border-2 border-[#1f5757] bg-white p-0.5">
+          <div className="inline-flex rounded-[6px] border border-[#dedede] bg-white p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('board')}
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-mono text-[11px] font-bold uppercase transition-colors ${
-                viewMode === 'board' ? 'bg-[#1f5757] text-[#5cfbb0]' : 'text-[#1f5757]'
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-[4px] font-mono text-[11px] font-bold uppercase transition-colors ${
+                viewMode === 'board' ? 'bg-[#070707] text-white' : 'text-[#696969] hover:text-[#070707]'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" /> Lanes
@@ -191,8 +194,8 @@ export const InvestigationsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-mono text-[11px] font-bold uppercase transition-colors ${
-                viewMode === 'list' ? 'bg-[#1f5757] text-[#5cfbb0]' : 'text-[#1f5757]'
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-[4px] font-mono text-[11px] font-bold uppercase transition-colors ${
+                viewMode === 'list' ? 'bg-[#070707] text-white' : 'text-[#696969] hover:text-[#070707]'
               }`}
             >
               <List className="h-3.5 w-3.5" /> List
@@ -203,7 +206,7 @@ export const InvestigationsPage: React.FC = () => {
             type="button"
             onClick={handleAutoInvestigate}
             disabled={autoRunning || offline}
-            className="px-4 py-1.5 bg-[#5cfbb0] text-[#1f5757] font-mono text-xs font-bold uppercase brutal-btn hover:bg-[#c2ffe1] disabled:opacity-40 inline-flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-[6px] bg-[#009bbe] text-white font-mono text-xs font-bold uppercase hover:bg-[#007795] disabled:opacity-40 inline-flex items-center gap-1.5 shadow-sm transition-colors"
           >
             <Sparkles className="h-3.5 w-3.5" />
             {autoRunning ? 'Queueing…' : 'Auto-run AI'}
@@ -213,7 +216,7 @@ export const InvestigationsPage: React.FC = () => {
             type="button"
             onClick={load}
             disabled={loading}
-            className="p-2 bg-white text-[#1f5757] brutal-btn hover:bg-[#c2f6ff]"
+            className="p-2 rounded-[6px] bg-white border border-[#dedede] text-[#4d4d4d] hover:text-[#070707] hover:border-[#ababab] transition-colors"
             title="Refresh"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -226,7 +229,7 @@ export const InvestigationsPage: React.FC = () => {
                 const first = [...cases].sort(byReviewOrder)[0];
                 if (first) navigate(`/investigations/${first.case_id}`);
               }}
-              className="px-4 py-1.5 bg-[#1f5757] text-[#5cfbb0] font-mono text-xs font-bold uppercase brutal-btn hover:bg-[#5cfbb0] hover:text-[#1f5757] inline-flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-[6px] bg-[#e74a44] text-white font-mono text-xs font-bold uppercase hover:bg-[#ba2c2a] inline-flex items-center gap-1.5 shadow-sm transition-colors"
             >
               <span>Review next</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -235,56 +238,50 @@ export const InvestigationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Queue Pill Strip */}
+      {/* Queue Strip */}
       {queueStatus && (queueStatus.active_total > 0 || queueStatus.completed > 0 || queueStatus.failed > 0) && (
-        <div className="px-4 py-2 rounded-full border-2 border-[#1f5757] bg-[#c2ffe1]/75 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-          <span className="font-bold uppercase">AI QUEUE</span>
+        <div className="px-4 py-2 rounded-lg border border-[#b1f8ff] bg-[#f0fbfe] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+          <span className="font-bold uppercase text-[#005870]">AI QUEUE</span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#c2f6ff]">
-              RUN {queueStatus.running}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#d8c7fa]">
-              WAIT {queueStatus.queued}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0] font-bold">
-              DONE {queueStatus.completed}
-            </span>
+            <span className="px-2 py-0.5 rounded bg-[#009bbe] text-white font-bold">RUN {queueStatus.running}</span>
+            <span className="px-2 py-0.5 rounded bg-[#fff4ce] text-[#854d0e] font-bold">WAIT {queueStatus.queued}</span>
+            <span className="px-2 py-0.5 rounded bg-[#15be74] text-white font-bold">DONE {queueStatus.completed}</span>
           </div>
         </div>
       )}
 
       {notice && (
-        <div className="px-4 py-2 rounded-full border-2 border-[#1f5757] bg-[#c2f6ff]/70 font-mono text-xs">
+        <div className="px-4 py-2 rounded-lg border border-[#b1f8ff] bg-[#f0fbfe] text-[#005870] font-mono text-xs">
           {notice}
         </div>
       )}
 
       {error && (
-        <div className="px-4 py-2 rounded-full border-2 border-[#1f5757] bg-[#fce2e8] font-mono text-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-2 rounded-lg border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-mono text-xs flex items-center justify-between gap-3">
           <span>[ERROR] {error}</span>
-          <button type="button" onClick={load} className="px-3 py-0.5 rounded-full bg-[#1f5757] text-white font-bold uppercase">
+          <button type="button" onClick={load} className="px-3 py-0.5 rounded bg-[#e74a44] text-white font-bold uppercase">
             Retry
           </button>
         </div>
       )}
 
-      {/* Slim Filter Toolbar */}
+      {/* Filter Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[200px] relative">
-          <Search className="h-3.5 w-3.5 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="h-3.5 w-3.5 text-[#898989] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search customer or case ID…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-full bg-white border-2 border-[#1f5757] font-mono text-xs focus:outline-none focus:shadow-brutal-sm"
+            className="w-full pl-9 pr-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#009bbe]/30 focus:border-[#009bbe]"
           />
         </div>
         <select
           aria-label="Filter by recommendation"
           value={decisionFilter}
           onChange={(e) => setDecisionFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-full bg-white border-2 border-[#1f5757] font-mono text-xs font-bold uppercase"
+          className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
         >
           <option value="">All decisions</option>
           <option value="FILE_STR">File STR</option>
@@ -294,7 +291,7 @@ export const InvestigationsPage: React.FC = () => {
           aria-label="Filter by risk band"
           value={riskFilter}
           onChange={(e) => setRiskFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-full bg-white border-2 border-[#1f5757] font-mono text-xs font-bold uppercase"
+          className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
         >
           <option value="">All risks</option>
           <option value="CRITICAL">Critical</option>
@@ -306,7 +303,7 @@ export const InvestigationsPage: React.FC = () => {
           aria-label="Filter by review status"
           value={reviewFilter}
           onChange={(e) => setReviewFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-full bg-white border-2 border-[#1f5757] font-mono text-xs font-bold uppercase"
+          className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
         >
           <option value="">All states</option>
           <option value="todo">Needs sign-off</option>
@@ -316,26 +313,29 @@ export const InvestigationsPage: React.FC = () => {
 
       {/* VIEW 1: 4-LANE KANBAN BOARD */}
       {loading ? (
-        <div className="p-12 text-center font-mono text-xs brutal-card">LOADING LANES…</div>
+        <div className="p-12 text-center font-mono text-xs text-[#898989] brutal-card">LOADING LANES…</div>
       ) : viewMode === 'board' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
           {lanes.map((lane) => (
             <section
               key={lane.id}
-              className="rounded-3xl border-2 border-[#1f5757] bg-white/75 shadow-brutal overflow-hidden flex flex-col max-h-[75vh]"
+              className="rounded-xl border border-[#dedede] bg-[#ebebeb]/60 overflow-hidden flex flex-col max-h-[75vh]"
             >
+              {/* Top Accent Bar */}
+              <div className={`h-1 w-full ${lane.accentBar}`} />
+
               {/* Lane Header */}
-              <div className={`px-4 py-3 border-b-2 border-[#1f5757] ${lane.headerBg} flex items-center justify-between gap-2`}>
-                <h2 className="font-display text-xs font-bold uppercase tracking-wide">{lane.title}</h2>
-                <span className="h-6 min-w-[24px] px-2 rounded-full bg-[#1f5757] text-[#5cfbb0] font-mono text-[11px] font-bold tabular-nums flex items-center justify-center">
+              <div className="px-4 py-3 border-b border-[#dedede] bg-white flex items-center justify-between gap-2">
+                <h2 className="font-display text-xs font-bold uppercase tracking-wide text-[#070707]">{lane.title}</h2>
+                <span className={`h-5 min-w-[22px] px-1.5 rounded-[4px] font-mono text-[10px] font-bold tabular-nums flex items-center justify-center ${lane.badgeBg}`}>
                   {lane.items.length}
                 </span>
               </div>
 
               {/* Lane Cards */}
-              <div className="p-3 space-y-3 overflow-y-auto flex-1">
+              <div className="p-3 space-y-2.5 overflow-y-auto flex-1">
                 {lane.items.length === 0 ? (
-                  <div className="p-6 text-center font-mono text-[11px] opacity-60 border-2 border-dashed border-[#1f5757]/40 rounded-2xl">
+                  <div className="p-6 text-center font-mono text-[11px] text-[#898989] border border-dashed border-[#c7c7c7] rounded-lg bg-white/50">
                     EMPTY LANE
                   </div>
                 ) : (
@@ -351,61 +351,58 @@ export const InvestigationsPage: React.FC = () => {
                         tabIndex={0}
                         onClick={() => navigate(`/investigations/${c.case_id}`)}
                         onKeyDown={(e) => e.key === 'Enter' && navigate(`/investigations/${c.case_id}`)}
-                        className="p-3.5 rounded-2xl border-2 border-[#1f5757] bg-white hover:bg-[#c2f6ff]/30 hover:-translate-y-0.5 shadow-brutal-sm transition-all cursor-pointer space-y-2.5"
+                        className="p-3.5 rounded-xl border border-[#dedede] bg-white hover:border-[#009bbe] hover:shadow-md transition-all cursor-pointer space-y-2.5"
                       >
-                        {/* Top: Confidence Ring + Name */}
                         <div className="flex items-center gap-3">
-                          <ConfidenceRing percent={conf} size={46} strokeWidth={5} color={lane.ringColor} label="AI Confidence" />
+                          <ConfidenceRing percent={conf} size={44} strokeWidth={4.5} color={lane.ringColor} label="AI Confidence" />
                           <div className="min-w-0 flex-1">
-                            <div className="font-display text-sm font-bold truncate">
+                            <div className="font-display text-sm font-bold text-[#070707] truncate">
                               {c.subject_name || c.alert_id}
                             </div>
-                            <div className="font-mono text-[10px] opacity-75 truncate">{c.case_id}</div>
+                            <div className="font-mono text-[10px] text-[#898989] truncate">{c.case_id}</div>
                           </div>
                         </div>
 
-                        {/* Visual Risk Meter Bar */}
+                        {/* Risk Bar */}
                         <div className="space-y-1">
-                          <div className="flex justify-between font-mono text-[10px] font-bold uppercase">
+                          <div className="flex justify-between font-mono text-[10px] font-bold uppercase text-[#696969]">
                             <span>RISK {Math.round(c.final_risk_score)}</span>
                             <span>{c.final_risk_band}</span>
                           </div>
-                          <div className="h-2 w-full rounded-full border border-[#1f5757] bg-[#f0f4ff] overflow-hidden">
+                          <div className="h-1.5 w-full rounded-full bg-[#ebebeb] overflow-hidden">
                             <div
-                              className={`h-full ${
-                                riskPct >= 75
-                                  ? 'bg-[#fce2e8]'
-                                  : riskPct >= 50
-                                    ? 'bg-[#edcbf6]'
-                                    : 'bg-[#5cfbb0]'
+                              className={`h-full rounded-full ${
+                                riskPct >= 75 ? 'bg-[#e74a44]' : riskPct >= 50 ? 'bg-[#f59e0b]' : 'bg-[#15be74]'
                               }`}
                               style={{ width: `${riskPct}%` }}
                             />
                           </div>
                         </div>
 
-                        {/* Compact Badges Row */}
+                        {/* Badges */}
                         <div className="flex flex-wrap items-center gap-1.5">
                           <AiSourceBadge mode={c.ai_mode} />
                           <span
-                            className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#1f5757] ${
-                              blocked ? 'bg-[#fce2e8]' : 'bg-[#c2ffe1]'
+                            className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-[5px] border ${
+                              blocked
+                                ? 'bg-[#ffece8] text-[#ba2c2a] border-[#ffccc4]'
+                                : 'bg-[#15be74]/10 text-[#0d7a4a] border-[#15be74]/30'
                             }`}
                           >
                             {blocked ? '✕ BLOCKED' : `✓ ${c.verified_claims ?? 0}/${c.total_claims ?? 0}`}
                           </span>
                           {c.file_by_date && (
-                            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8]">
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold px-2 py-0.5 rounded-[5px] bg-[#ffece8] text-[#ba2c2a] border border-[#ffccc4]">
                               <Clock className="h-2.5 w-2.5" />
                               {c.file_by_date.slice(5)}
                             </span>
                           )}
                         </div>
 
-                        {/* Card Footer Action */}
-                        <div className="flex items-center justify-between pt-1.5 border-t border-dashed border-[#1f5757]/50">
+                        {/* Footer */}
+                        <div className="flex items-center justify-between pt-2 border-t border-[#ebebeb]">
                           {c.analyst_review ? (
-                            <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-[#d9f4cd] border border-[#1f5757]">
+                            <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#15be74]/15 text-[#0d7a4a]">
                               {REVIEW_LABEL[c.analyst_review] ?? c.analyst_review}
                             </span>
                           ) : (
@@ -413,13 +410,13 @@ export const InvestigationsPage: React.FC = () => {
                               type="button"
                               disabled={offline || blocked || approvingId === c.case_id}
                               onClick={(e) => quickApprove(e, c)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 border-[#1f5757] bg-[#5cfbb0] hover:bg-[#1f5757] hover:text-[#5cfbb0] font-mono text-[10px] font-bold uppercase disabled:opacity-40 transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] bg-[#070707] text-white hover:bg-[#15be74] font-mono text-[10px] font-bold uppercase disabled:opacity-40 transition-colors"
                             >
                               <Check className="h-3 w-3" />
                               {approvingId === c.case_id ? '…' : 'Approve'}
                             </button>
                           )}
-                          <span className="font-mono text-[10px] font-bold uppercase inline-flex items-center gap-0.5">
+                          <span className="font-mono text-[10px] font-bold uppercase text-[#009bbe] inline-flex items-center gap-0.5">
                             Open <ChevronRight className="h-3 w-3" />
                           </span>
                         </div>
@@ -432,12 +429,12 @@ export const InvestigationsPage: React.FC = () => {
           ))}
         </div>
       ) : (
-        /* VIEW 2: COMPACT LIST VIEW */
+        /* VIEW 2: COMPACT LIST */
         <div className="brutal-card overflow-hidden">
           {shown.length === 0 ? (
-            <div className="p-10 text-center font-mono text-xs">NO CASES MATCH FILTERS.</div>
+            <div className="p-10 text-center font-mono text-xs text-[#898989]">NO CASES MATCH FILTERS.</div>
           ) : (
-            <ul className="divide-y-2 divide-[#1f5757]">
+            <ul className="divide-y divide-[#ebebeb]">
               {shown.map((c) => {
                 const conf = getConf(c);
                 const blocked = c.report_status === 'BLOCKED_UNVERIFIED_CLAIMS';
@@ -446,39 +443,35 @@ export const InvestigationsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/investigations/${c.case_id}`)}
-                      className="w-full text-left px-5 py-3 bg-white/90 hover:bg-[#c2f6ff]/45 transition-colors flex items-center gap-4 group"
+                      className="w-full text-left px-5 py-3 bg-white hover:bg-[#f5f5f5] transition-colors flex items-center gap-4 group"
                     >
-                      <ConfidenceRing percent={conf} size={40} strokeWidth={4} color="#5cfbb0" />
+                      <ConfidenceRing percent={conf} size={38} strokeWidth={4} color="#009bbe" />
                       <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
-                        <span className="font-display text-sm font-bold">{c.subject_name || c.alert_id}</span>
-                        <span className="font-mono text-[11px] opacity-75">{c.case_id}</span>
+                        <span className="font-display text-sm font-bold text-[#070707]">{c.subject_name || c.alert_id}</span>
+                        <span className="font-mono text-[11px] text-[#898989]">{c.case_id}</span>
                         <FilingBadge decision={c.filing_decision} tier={c.filing_tier} />
                         <AiSourceBadge mode={c.ai_mode} />
                         {c.analyst_review ? (
-                          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#d9f4cd]">
+                          <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#15be74]/15 text-[#0d7a4a]">
                             {REVIEW_LABEL[c.analyst_review] ?? c.analyst_review}
                           </span>
                         ) : (
-                          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-dashed border-[#1f5757] bg-[#e2cbf6]">
+                          <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#fff4ce] text-[#854d0e]">
                             NEEDS SIGN-OFF
                           </span>
                         )}
                       </div>
                       <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] shrink-0">
-                        <span className={`px-2.5 py-0.5 rounded-full border border-[#1f5757] font-bold ${blocked ? 'bg-[#fce2e8]' : 'bg-[#c2ffe1]'}`}>
+                        <span className={`px-2 py-0.5 rounded font-bold ${blocked ? 'bg-[#ffece8] text-[#ba2c2a]' : 'bg-[#15be74]/15 text-[#0d7a4a]'}`}>
                           {blocked ? '✕ BLOCKED' : `✓ ${c.verified_claims ?? 0}/${c.total_claims ?? 0}`}
                         </span>
                         {c.file_by_date ? (
-                          <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8] font-bold">
-                            {c.file_by_date}
-                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#ffece8] text-[#ba2c2a] font-bold">{c.file_by_date}</span>
                         ) : (
-                          <span className="opacity-75">{formatDateTime(c.created_at)}</span>
+                          <span className="text-[#898989]">{formatDateTime(c.created_at)}</span>
                         )}
                       </div>
-                      <span className="h-7 w-7 rounded-full border-2 border-[#1f5757] bg-[#c2cdff] group-hover:bg-[#5cfbb0] flex items-center justify-center shrink-0">
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </span>
+                      <ChevronRight className="h-4 w-4 text-[#898989] group-hover:text-[#009bbe] shrink-0" />
                     </button>
                   </li>
                 );

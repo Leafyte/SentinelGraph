@@ -103,36 +103,36 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
 
   return (
     <div className="space-y-3">
-      {/* Metrics Pills */}
+      {/* Metrics Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <div className="px-3.5 py-2 rounded-2xl border-2 border-[#1f5757] bg-[#c2dcff]/60">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">2-hop nodes</div>
-          <div className="text-lg font-bold font-mono tabular-nums">
+        <div className="px-3.5 py-2 rounded-lg border border-[#dedede] bg-[#f5f5f5]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">2-hop nodes</div>
+          <div className="text-lg font-bold font-mono tabular-nums text-[#070707]">
             {graphData.total_counterparties ?? Math.max(0, nodes.length - 1)}
           </div>
         </div>
-        <div className="px-3.5 py-2 rounded-2xl border-2 border-[#1f5757] bg-[#fce2e8]/75">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">High-risk links</div>
-          <div className="text-lg font-bold font-mono tabular-nums">
+        <div className="px-3.5 py-2 rounded-lg border border-[#ffccc4] bg-[#ffece8]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#ba2c2a]">High-risk links</div>
+          <div className="text-lg font-bold font-mono tabular-nums text-[#920d13]">
             {graphData.high_risk_connections_count ?? 0}
           </div>
         </div>
-        <div className={`px-3.5 py-2 rounded-2xl border-2 border-[#1f5757] ${graphData.has_cycles ? 'bg-[#edcbf6]' : 'bg-[#d9f4cd]/75'}`}>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Round trip</div>
-          <div className="text-sm font-mono font-bold uppercase mt-0.5">
+        <div className={`px-3.5 py-2 rounded-lg border ${graphData.has_cycles ? 'border-[#ffccc4] bg-[#ffece8]' : 'border-[#15be74]/40 bg-[#15be74]/10'}`}>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">Round trip</div>
+          <div className={`text-sm font-mono font-bold uppercase mt-0.5 ${graphData.has_cycles ? 'text-[#e74a44]' : 'text-[#0d7a4a]'}`}>
             {graphData.has_cycles ? '[!] DETECTED' : 'NONE'}
           </div>
         </div>
-        <div className="px-3.5 py-2 rounded-2xl border-2 border-[#1f5757] bg-[#c2f6ff]/65 min-w-0">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Watchlist</div>
-          <div className="text-xs font-mono font-bold truncate mt-1" title={graphData.shortest_path_to_watchlist}>
+        <div className="px-3.5 py-2 rounded-lg border border-[#b1f8ff] bg-[#f0fbfe] min-w-0">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#005870]">Watchlist</div>
+          <div className="text-xs font-mono font-bold truncate mt-1 text-[#070707]" title={graphData.shortest_path_to_watchlist}>
             {graphData.shortest_path_to_watchlist ?? 'NONE'}
           </div>
         </div>
       </div>
 
-      {/* Pastel + Deep Teal Curved SVG Frame */}
-      <div className="border-2 border-[#1f5757] rounded-3xl bg-gradient-to-br from-[#f8faff] via-white to-[#f1fff8] overflow-hidden">
+      {/* Unit21 Clean Graph Canvas */}
+      <div className="border border-[#dedede] rounded-xl bg-white overflow-hidden">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full h-auto block"
@@ -150,7 +150,7 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
               markerUnits="userSpaceOnUse"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5757" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#102e44" />
             </marker>
           </defs>
 
@@ -160,8 +160,8 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
             rx={Math.min(W, H) * 0.27 * 1.42}
             ry={Math.min(W, H) * 0.27}
             fill="none"
-            stroke="#1f5757"
-            strokeOpacity={0.18}
+            stroke="#c7c7c7"
+            strokeOpacity={0.6}
             strokeDasharray="4 4"
           />
           <ellipse
@@ -170,8 +170,8 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
             rx={Math.min(W, H) * 0.44 * 1.42}
             ry={Math.min(W, H) * 0.44}
             fill="none"
-            stroke="#1f5757"
-            strokeOpacity={0.16}
+            stroke="#dedede"
+            strokeOpacity={0.8}
             strokeDasharray="4 4"
           />
 
@@ -179,7 +179,7 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
             const a = pos[e.source];
             const b = pos[e.target];
             if (!a || !b) return null;
-            const width = 1.2 + 3.4 * Math.sqrt(e.amount / maxAmt);
+            const width = 1.2 + 3.2 * Math.sqrt(e.amount / maxAmt);
             const isTargetEdge = e.source === target.id || e.target === target.id;
             const isHighlighted = active(e);
             const isOutbound = e.source === target.id;
@@ -190,11 +190,11 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                stroke={isOutbound ? '#1f5757' : '#4a76a8'}
+                stroke={isOutbound ? '#e74a44' : '#009bbe'}
                 strokeWidth={width}
                 strokeLinecap="round"
                 strokeDasharray={isTargetEdge ? undefined : '4 4'}
-                strokeOpacity={isHighlighted ? (isTargetEdge ? 0.9 : 0.48) : 0.08}
+                strokeOpacity={isHighlighted ? (isTargetEdge ? 0.85 : 0.45) : 0.08}
                 markerEnd="url(#bw-arrow)"
               >
                 <title>{`${e.source} → ${e.target}: ${inr(e.amount)} (${e.count} txn)`}</title>
@@ -220,35 +220,35 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
                 onMouseEnter={() => setHover(n.id)}
                 onMouseLeave={() => setHover(null)}
                 className="cursor-pointer"
-                opacity={isConnected ? 1 : 0.18}
+                opacity={isConnected ? 1 : 0.16}
               >
                 {n.is_target ? (
                   <>
-                    <circle cx={p.x} cy={p.y} r={19} fill="#5cfbb0" stroke="#1f5757" strokeWidth={2.5} />
-                    <circle cx={p.x} cy={p.y} r={11} fill="#1f5757" />
+                    <circle cx={p.x} cy={p.y} r={18} fill="#ffece8" stroke="#e74a44" strokeWidth={2.5} />
+                    <circle cx={p.x} cy={p.y} r={10} fill="#e74a44" />
                   </>
                 ) : isHighRisk ? (
                   <>
-                    <circle cx={p.x} cy={p.y} r={10.5} fill="#fce2e8" stroke="#1f5757" strokeWidth={2.5} />
-                    <circle cx={p.x} cy={p.y} r={3.5} fill="#1f5757" />
+                    <circle cx={p.x} cy={p.y} r={10} fill="#ff6158" stroke="#070707" strokeWidth={2} />
+                    <circle cx={p.x} cy={p.y} r={3} fill="#ffffff" />
                   </>
                 ) : n.is_pep ? (
                   <>
-                    <circle cx={p.x} cy={p.y} r={9.5} fill="#edcbf6" stroke="#1f5757" strokeWidth={2.5} strokeDasharray="3 2" />
-                    <circle cx={p.x} cy={p.y} r={3.5} fill="#1f5757" />
+                    <circle cx={p.x} cy={p.y} r={9.5} fill="#ffe071" stroke="#070707" strokeWidth={2} strokeDasharray="3 2" />
+                    <circle cx={p.x} cy={p.y} r={3} fill="#070707" />
                   </>
                 ) : (
-                  <circle cx={p.x} cy={p.y} r={8} fill="#c2dcff" stroke="#1f5757" strokeWidth={2} />
+                  <circle cx={p.x} cy={p.y} r={7.5} fill="#46daff" stroke="#102e44" strokeWidth={1.8} />
                 )}
 
                 {(n.is_target || hover === n.id) && (
                   <text
                     x={p.x}
-                    y={p.y - (n.is_target ? 24 : 15)}
+                    y={p.y - (n.is_target ? 23 : 15)}
                     textAnchor="middle"
                     fontSize={n.is_target ? 12 : 11}
-                    fontFamily="'Comic Relief', sans-serif"
-                    fill="#1f5757"
+                    fontFamily="'DM Sans', sans-serif"
+                    fill="#070707"
                     fontWeight={700}
                   >
                     {n.is_target ? `${n.label} (SUBJECT)` : `${n.label} · ${n.id}`}
@@ -261,23 +261,23 @@ export const NetworkGraphView: React.FC<NetworkGraphViewProps> = ({ graphData })
         </svg>
 
         {/* Legend / Hovered Inspector Bar */}
-        <div className="px-4 py-2 border-t-2 border-[#1f5757] bg-[#c2f6ff]/35 font-mono text-[10px] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-2 border-t border-[#dedede] bg-[#f5f5f5] font-mono text-[10px] flex flex-wrap items-center justify-between gap-2">
           {focusedNode ? (
             <div className="flex flex-wrap items-center gap-2 font-bold">
-              <span className="bg-[#1f5757] text-[#5cfbb0] px-2.5 py-0.5 rounded-full">{focusedNode.label}</span>
-              <span className="border border-[#1f5757] bg-white px-2 py-0.5 rounded-full">{focusedNode.id}</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#c2ffe1] border border-[#1f5757]">IN {inr(focusedIn)}</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#fce2e8] border border-[#1f5757]">OUT {inr(focusedOut)}</span>
+              <span className="bg-[#070707] text-white px-2.5 py-0.5 rounded">{focusedNode.label}</span>
+              <span className="border border-[#dedede] bg-white px-2 py-0.5 rounded">{focusedNode.id}</span>
+              <span className="px-2 py-0.5 rounded bg-[#15be74]/15 text-[#0d7a4a]">IN {inr(focusedIn)}</span>
+              <span className="px-2 py-0.5 rounded bg-[#ffece8] text-[#ba2c2a]">OUT {inr(focusedOut)}</span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-3 font-bold">
-              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-[#5cfbb0] border-2 border-[#1f5757] inline-block" /> SUBJECT</span>
-              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-[#c2dcff] border-2 border-[#1f5757] inline-block" /> PEER</span>
-              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-[#fce2e8] border-2 border-[#1f5757] inline-block" /> HIGH RISK</span>
-              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-[#edcbf6] border-2 border-[#1f5757] inline-block" /> PEP</span>
+            <div className="flex flex-wrap items-center gap-3 font-bold text-[#4d4d4d]">
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#e74a44] inline-block" /> SUBJECT</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#46daff] border border-[#102e44] inline-block" /> PEER</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#ff6158] border border-[#070707] inline-block" /> HIGH RISK</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#ffe071] border border-[#070707] inline-block" /> PEP</span>
             </div>
           )}
-          {graphData.display_note && <span className="text-[10px] opacity-80">{graphData.display_note}</span>}
+          {graphData.display_note && <span className="text-[10px] text-[#898989]">{graphData.display_note}</span>}
         </div>
       </div>
     </div>

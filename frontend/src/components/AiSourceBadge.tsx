@@ -7,11 +7,11 @@ interface AiSourceBadgeProps {
 }
 
 /**
- * Explicitly labels the provenance of every AI output with semantic pastel colors:
- * - LLM          -> neo-mint (#5cfbb0)
- * - ML MODEL     -> periwinkle (#c2cdff)
- * - DETERMINISTIC -> ice aqua (#c2f6ff)
- * - FALLBACK     -> orchid (#edcbf6)
+ * Unit21 Woblo AI Provenance Badge:
+ * - LLM           -> Unit21 Cyan (#009bbe / #b1f8ff)
+ * - ML MODEL      -> Deep Navy (#102e44) + #46daff
+ * - FACT CHECKER  -> Emerald (#15be74)
+ * - FALLBACK      -> Warm Cream (#fff4ce) + neutral ink
  */
 export const AiSourceBadge: React.FC<AiSourceBadgeProps> = ({ mode, label, inverted = false }) => {
   const m = (mode || 'fallback').toLowerCase();
@@ -28,26 +28,23 @@ export const AiSourceBadge: React.FC<AiSourceBadgeProps> = ({ mode, label, inver
     }
   }
 
-  const isDashed = text === 'FALLBACK';
   const colorMap: Record<string, string> = {
-    LLM: 'bg-[#5cfbb0] text-[#1f5757] border-[#1f5757]',
-    'ML MODEL': 'bg-[#c2cdff] text-[#1f5757] border-[#1f5757]',
-    'FACT CHECKER': 'bg-[#c2f6ff] text-[#1f5757] border-[#1f5757]',
-    DETERMINISTIC: 'bg-[#c2f6ff] text-[#1f5757] border-[#1f5757]',
-    FALLBACK: 'bg-[#edcbf6] text-[#1f5757] border-[#1f5757]',
+    LLM: 'bg-[#009bbe] text-white border-[#007795]',
+    'ML MODEL': 'bg-[#102e44] text-[#46daff] border-[#102e44]',
+    'FACT CHECKER': 'bg-[#15be74]/15 text-[#0d7a4a] border-[#15be74]/40',
+    DETERMINISTIC: 'bg-[#15be74]/15 text-[#0d7a4a] border-[#15be74]/40',
+    FALLBACK: 'bg-[#fff4ce] text-[#696969] border-[#ffe071]',
   };
 
   const styleClass = inverted
     ? text === 'LLM'
-      ? 'bg-[#5cfbb0] text-[#1f5757] border-[#5cfbb0]'
-      : 'bg-[#c2f6ff] text-[#1f5757] border-[#c2f6ff]'
-    : colorMap[text] || 'bg-[#d8c7fa] text-[#1f5757] border-[#1f5757]';
+      ? 'bg-[#009bbe] text-white border-[#46daff]'
+      : 'bg-[#1b1b1b] text-[#46daff] border-[#333333]'
+    : colorMap[text] || 'bg-[#ebebeb] text-[#4d4d4d] border-[#dedede]';
 
   return (
     <span
-      className={`inline-flex items-center font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border-2 ${
-        isDashed ? 'border-dashed' : 'border-solid'
-      } ${styleClass}`}
+      className={`inline-flex items-center font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[5px] border ${styleClass}`}
       title={`Output provenance: ${text} (raw mode: ${mode || 'fallback'})`}
     >
       {text}

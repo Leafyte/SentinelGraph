@@ -92,10 +92,10 @@ export const AlertsPage: React.FC = () => {
   const caseForAlert = (alertId: string) => cases.find((c) => c.alert_id === alertId);
 
   const SEVERITY_DOT_COLOR: Record<string, string> = {
-    CRITICAL: '#fce2e8',
-    HIGH: '#edcbf6',
-    MEDIUM: '#c2dcff',
-    LOW: '#d9f4cd',
+    CRITICAL: '#e74a44',
+    HIGH: '#ff6158',
+    MEDIUM: '#f59e0b',
+    LOW: '#15be74',
   };
 
   const scatterData = useMemo(
@@ -155,16 +155,16 @@ export const AlertsPage: React.FC = () => {
       {/* Interactive Alert Risk Scatter Plot */}
       {!loading && scatterData.length > 0 && (
         <section className="brutal-card p-5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#1f5757] pb-2">
-            <h2 className="font-display text-sm font-bold uppercase">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebebeb] pb-2">
+            <h2 className="font-display text-sm font-bold uppercase text-[#070707]">
               Alert Risk Landscape ({scatterData.length} plotted)
             </h2>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold">
-              <span className="px-2 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8]">CRITICAL</span>
-              <span className="px-2 py-0.5 rounded-full border border-[#1f5757] bg-[#edcbf6]">HIGH</span>
-              <span className="px-2 py-0.5 rounded-full border border-[#1f5757] bg-[#c2dcff]">MEDIUM</span>
-              <span className="px-2 py-0.5 rounded-full border border-[#1f5757] bg-[#d9f4cd]">LOW</span>
-              <span className="opacity-75">CLICK DOT TO FILTER</span>
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded bg-[#e74a44] text-white">CRITICAL</span>
+              <span className="px-2 py-0.5 rounded bg-[#ff6158] text-white">HIGH</span>
+              <span className="px-2 py-0.5 rounded bg-[#f59e0b] text-white">MEDIUM</span>
+              <span className="px-2 py-0.5 rounded bg-[#15be74] text-white">LOW</span>
+              <span className="text-[#898989]">CLICK DOT TO FILTER</span>
             </div>
           </div>
           <div className="h-52 w-full">
@@ -174,30 +174,30 @@ export const AlertsPage: React.FC = () => {
                   type="number"
                   dataKey="x"
                   name="Rank"
-                  stroke="#1f5757"
+                  stroke="#696969"
                   fontSize={10}
                   tickLine={false}
-                  label={{ value: 'Priority Rank', position: 'insideBottomRight', offset: -4, fontSize: 10, fill: '#1f5757' }}
+                  label={{ value: 'Priority Rank', position: 'insideBottomRight', offset: -4, fontSize: 10, fill: '#696969' }}
                 />
                 <YAxis
                   type="number"
                   dataKey="y"
                   name="Score"
-                  stroke="#1f5757"
+                  stroke="#696969"
                   fontSize={10}
                   tickLine={false}
                   domain={[0, 100]}
                 />
                 <ZAxis type="number" dataKey="z" range={[55, 160]} />
                 <Tooltip
-                  cursor={{ strokeDasharray: '3 3', stroke: '#1f5757' }}
+                  cursor={{ strokeDasharray: '3 3', stroke: '#898989' }}
                   contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    border: '2px solid #1f5757',
-                    borderRadius: '14px',
-                    boxShadow: '3px 3px 0px #1f5757',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #dedede',
+                    borderRadius: '10px',
+                    boxShadow: 'rgba(0,0,0,0.08) 0px 2px 10px',
                     fontSize: '11px',
-                    color: '#1f5757',
+                    color: '#070707',
                   }}
                   formatter={(_v: any, _n: any, props: any) => {
                     const p = props?.payload;
@@ -214,9 +214,9 @@ export const AlertsPage: React.FC = () => {
                   {scatterData.map((d) => (
                     <Cell
                       key={d.alert_id}
-                      fill={SEVERITY_DOT_COLOR[d.severity] || '#c2dcff'}
-                      stroke="#1f5757"
-                      strokeWidth={1.8}
+                      fill={SEVERITY_DOT_COLOR[d.severity] || '#009bbe'}
+                      stroke="#ffffff"
+                      strokeWidth={1.5}
                     />
                   ))}
                 </Scatter>

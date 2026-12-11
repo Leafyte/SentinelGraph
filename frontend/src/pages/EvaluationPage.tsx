@@ -24,8 +24,10 @@ const StatCell: React.FC<{
   inverted?: boolean;
 }> = ({ title, value, hint, inverted = false }) => (
   <div
-    className={`p-5 rounded-3xl border-2 border-[#1f5757] shadow-brutal-sm ${
-      inverted ? 'bg-[#1f5757] text-[#5cfbb0]' : 'bg-[#c2f6ff]/45 text-[#1f5757]'
+    className={`p-5 rounded-2xl border shadow-sm ${
+      inverted
+        ? 'u21-dark-surface border-[#333333] text-white'
+        : 'bg-white border-[#dedede] text-[#070707]'
     }`}
   >
     <div className="font-mono text-[10px] font-bold uppercase tracking-wider">{title}</div>
@@ -197,12 +199,12 @@ export const EvaluationPage: React.FC = () => {
           {/* 4-Stage Ablation Grouped Bar Chart + Comparison Table */}
           {activeAblation && activeAblation.stages?.length > 0 && (
             <section className="brutal-card overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#1f5757] text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="px-5 py-3.5 u21-dark-surface text-white flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-sm font-bold uppercase">
                     4-Stage Ablation on Identical Held-Out Alerts
                   </h2>
-                  <p className="font-mono text-[10px] text-[#c2f6ff]">
+                  <p className="font-mono text-[10px] text-[#46daff]">
                     {activeAblation.dataset} · {activeAblation.split} · {activeAblation.cases_per_stage} alerts/stage ·
                     LLM={activeAblation.llm_provider} ({activeAblation.runtime_seconds}s)
                   </p>
@@ -210,7 +212,7 @@ export const EvaluationPage: React.FC = () => {
               </div>
 
               {/* Grouped Bar Chart */}
-              <div className="p-5 border-b-2 border-[#1f5757] bg-[#f8faff]">
+              <div className="p-5 border-b border-[#dedede] bg-[#f5f5f5]/60">
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
@@ -222,22 +224,22 @@ export const EvaluationPage: React.FC = () => {
                       }))}
                       margin={{ top: 8, right: 20, left: 0, bottom: 5 }}
                     >
-                      <XAxis dataKey="stage" stroke="#1f5757" fontSize={11} tickLine={false} />
-                      <YAxis stroke="#1f5757" fontSize={10} domain={[0, 100]} unit="%" tickLine={false} />
+                      <XAxis dataKey="stage" stroke="#333333" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#696969" fontSize={10} domain={[0, 100]} unit="%" tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#FFFFFF',
-                          border: '2px solid #1f5757',
-                          borderRadius: '14px',
-                          boxShadow: '3px 3px 0px #1f5757',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #dedede',
+                          borderRadius: '10px',
+                          boxShadow: 'rgba(0,0,0,0.08) 0px 2px 10px',
                           fontSize: '11px',
-                          color: '#1f5757',
+                          color: '#070707',
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: '11px', fontFamily: 'Comic Relief, monospace' }} />
-                      <Bar dataKey="detF1" name="Detection F1 (%)" fill="#c2cdff" stroke="#1f5757" strokeWidth={1.5} radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="filingF1" name="Filing F1 (%)" fill="#5cfbb0" stroke="#1f5757" strokeWidth={1.5} radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="caughtPct" name="Hallucinations Caught (%)" fill="#1f5757" stroke="#1f5757" strokeWidth={1.5} radius={[6, 6, 0, 0]} />
+                      <Legend wrapperStyle={{ fontSize: '11px', fontFamily: 'Space Mono, monospace' }} />
+                      <Bar dataKey="detF1" name="Detection F1 (%)" fill="#102e44" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="filingF1" name="Filing F1 (%)" fill="#009bbe" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="caughtPct" name="Hallucinations Caught (%)" fill="#e74a44" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

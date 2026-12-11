@@ -1,0 +1,98 @@
+/* Unified Unit21 Woblo Design System (design-system + shadcn + DTCG tokens) */
+:root {
+  /* Shadcn semantic variables */
+  --background: #ffffff;
+  --foreground: #070707;
+  --card: #ffffff;
+  --card-foreground: #070707;
+  --popover: #ffffff;
+  --popover-foreground: #070707;
+  --primary: #e74a44;
+  --primary-foreground: #ffffff;
+  --ring: #e74a44;
+  --secondary: #009bbe;
+  --secondary-foreground: #ffffff;
+  --muted: #ebebeb;
+  --muted-foreground: #898989;
+  --accent: #009bbe;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #f5f5f5;
+  --border: #dedede;
+  --input: #dedede;
+  --radius: 0.2996rem;
+
+  /* DTCG + Design System Brand Primary (Coral-Red) */
+  --color-primary-50: #ffece8;
+  --color-primary-100: #ffdfd9;
+  --color-primary-200: #ffccc4;
+  --color-primary-300: #ffa99e;
+  --color-primary-400: #ff6158;
+  --color-primary-500: #e74a44;
+  --color-primary-600: #ba2c2a;
+  --color-primary-700: #920d13;
+  --color-primary-800: #6b0000;
+  --color-primary-900: #400000;
+  --color-primary-950: #1d0000;
+
+  /* DTCG Brand Secondary / Accent (Unit21 Cyan-Teal) */
+  --color-accent-50: #ceffff;
+  --color-accent-100: #b1f8ff;
+  --color-accent-200: #8deeff;
+  --color-accent-300: #46daff;
+  --color-accent-400: #34bdde;
+  --color-accent-500: #009bbe;
+  --color-accent-600: #007795;
+  --color-accent-700: #005870;
+  --color-accent-800: #003b4d;
+  --color-accent-900: #00202d;
+  --color-accent-950: #000a13;
+
+  /* DTCG Tertiary Accents */
+  --color-tertiary-1: #fff4ce;
+  --color-tertiary-2: #102e44;
+  --color-tertiary-3: #15be74;
+  --color-tertiary-4: #d5bdff;
+  --color-tertiary-5: #ffe071;
+  --color-tertiary-6: #0c8ce9;
+
+  /* DTCG Neutral Ramp */
+  --color-neutral-50: #f5f5f5;
+  --color-neutral-100: #ebebeb;
+  --color-neutral-200: #dedede;
+  --color-neutral-300: #c7c7c7;
+  --color-neutral-400: #ababab;
+  --color-neutral-500: #898989;
+  --color-neutral-600: #696969;
+  --color-neutral-700: #4d4d4d;
+  --color-neutral-800: #333333;
+  --color-neutral-900: #1b1b1b;
+  --color-neutral-950: #070707;
+
+  /* Status */
+  --color-success: #15be74;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+
+  /* Typography */
+  --font-family-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-none: 0;
+  --radius-sm: 0.2996rem;
+  --radius-md: 0.75rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: rgba(0, 0, 0, 0.08) 0px 1px 6px 0px;
+  --shadow-md: rgba(0, 0, 0, 0.05) 0px 1px 8px 2px;
+  --shadow-lg: rgba(0, 0, 0, 0.2) 0px 4px 12px 0px;
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+
+  /* Brand Gradients */
+  --gradient-brand-5: linear-gradient(180deg, #070707 0%, #1b1b1b 100%);
+  --gradient-navy: linear-gradient(135deg, #070707 0%, #102e44 100%);
+}
