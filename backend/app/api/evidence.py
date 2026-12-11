@@ -15,6 +15,11 @@ from app.config import settings
 from app.db.models import AuditLog, DigitalEvidence, EvidenceAccessLog, InvestigationCase
 from app.db.session import get_db
 from app.security import UserContext, assert_case_access, get_user_context, require_write_access
+from app.services.document_reader import (
+    load_extraction_sidecar,
+    read_and_extract_document,
+    save_extraction_sidecar,
+)
 
 router = APIRouter(prefix="/evidence", tags=["Digital Evidence Vault"])
 
@@ -29,6 +34,7 @@ def _vault_dir() -> str:
 
 
 def _serialize(ev: DigitalEvidence) -> dict:
+    extraction = load_extraction_sidecar(ev.storage_path)
     return {
         "evidence_id": ev.evidence_id,
         "case_id": ev.case_id,
@@ -42,6 +48,7 @@ def _serialize(ev: DigitalEvidence) -> dict:
         "tags": ev.tags_json or [],
         "uploaded_by": ev.uploaded_by,
         "created_at": ev.created_at.isoformat() if ev.created_at else None,
+        "extracted_document": extraction,
     }
 
 
@@ -86,6 +93,10 @@ async def upload_evidence(
     if not os.path.exists(stored_path):
         with open(stored_path, "wb") as fh:
             fh.write(data)
+
+    # Phase 7: AI document text extraction + structured field reading ("from customer document")
+    extraction = read_and_extract_document(data, safe_name)
+    save_extraction_sidecar(stored_path, extraction)
 
     tag_list = [t.strip() for t in tags.split(",") if t.strip()]
     ev = DigitalEvidence(
