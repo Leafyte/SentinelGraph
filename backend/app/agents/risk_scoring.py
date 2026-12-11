@@ -98,11 +98,48 @@ def risk_scoring_node(state: InvestigationState) -> InvestigationState:
     behavior = state.get("behavior_data", {})
     intel = state.get("intelligence_data", {})
     doc = state.get("document_data", {})
+    evidence = state.get("evidence_data", {})
 
     raw_score = alert.get("raw_score", 50.0)
-    score, band, decision, rationale, breakdown = compute_deterministic_risk_score(
+    det_score, band, decision, rationale, breakdown = compute_deterministic_risk_score(
         raw_score, graph, behavior, intel, doc
     )
+
+    # Phase 5: Supervised ML probability + Top-5 SHAP plain-English reasons
+    ml_pred: Dict[str, Any] = {"available": False, "mode": "fallback", "top_reasons": []}
+    subj_accs = evidence.get("account_ids") or ([alert.get("entity_id")] if alert.get("entity_type") == "ACCOUNT" else [])
+    if subj_accs and not state.get("rules_only_mode", False):
+        try:
+            from app.db.session import SessionLocal
+            from app.services.ml_models import aml_model_registry
+            db = SessionLocal()
+            try:
+                ml_pred = aml_model_registry.predict_account(db, subj_accs[0])
+            finally:
+                db.close()
+        except Exception:
+            ml_pred = {"available": False, "mode": "fallback", "top_reasons": []}
+
+    if ml_pred.get("available"):
+        score = float(ml_pred["score_0_100"])
+        if score <= settings.RISK_BAND_LOW_MAX:
+            band = "LOW"
+        elif score <= settings.RISK_BAND_MEDIUM_MAX:
+            band = "MEDIUM"
+        elif score <= settings.RISK_BAND_HIGH_MAX:
+            band = "HIGH"
+        else:
+            band = "CRITICAL"
+        decision = "ALLOW" if score <= settings.DECISION_ALLOW_MAX else ("REVIEW" if score <= settings.DECISION_REVIEW_MAX else "BLOCK")
+        top_txt = "; ".join(r["plain_english"] for r in ml_pred.get("top_reasons", [])[:3])
+        rationale = (
+            f"ML risk model ({ml_pred.get('model_version')}) predicted {score:.1f}/100 ({band}, "
+            f"probability {ml_pred.get('probability', 0.0):.2f}). Top SHAP drivers: {top_txt}"
+        )
+        score_mode = ml_pred.get("mode", "ml")
+    else:
+        score = det_score
+        score_mode = "fallback"
 
     risk_evaluation = {
         "final_risk_score": score,
@@ -110,16 +147,21 @@ def risk_scoring_node(state: InvestigationState) -> InvestigationState:
         "final_decision": decision,
         "decision_rationale": rationale,
         "feature_score_breakdown": breakdown,
-        "is_deterministic": True
+        "deterministic_baseline_score": det_score,
+        "ml_probability": ml_pred.get("probability") if ml_pred.get("available") else None,
+        "ml_model_version": ml_pred.get("model_version") if ml_pred.get("available") else None,
+        "shap_top_reasons": ml_pred.get("top_reasons", []),
+        "mode": score_mode,
+        "is_deterministic": not bool(ml_pred.get("available")),
     }
 
     duration_ms = round((time.time() - t0) * 1000, 2)
     step_record = {
-        "agent_name": "RiskAssignmentAgent (Deterministic Python)",
+        "agent_name": f"RiskAssignmentAgent ({score_mode})",
         "action": "RISK_CALCULATED",
         "status": "COMPLETED",
         "duration_ms": duration_ms,
-        "summary": f"Calculated deterministic risk score: {score:.1f}/100 [{band}] -> Action: {decision}.",
+        "summary": f"Calculated risk score: {score:.1f}/100 [{band}] ({score_mode}) -> Action: {decision}.",
         "details": risk_evaluation,
         "timestamp": datetime.datetime.utcnow().isoformat()
     }

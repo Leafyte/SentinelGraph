@@ -164,4 +164,13 @@ def submit_investigator_feedback(
 
     db.commit()
     db.refresh(feedback_obj)
+
+    # Phase 5: Feed analyst Approve/Disagree signal back into ML triage/filing model
+    if feedback_in.feedback_type in {"AGREE", "DISAGREE", "OVERRIDE", "FALSE_POSITIVE"}:
+        try:
+            from app.services.triage import alert_triage_service
+            alert_triage_service.retrain_from_feedback(db)
+        except Exception:
+            pass
+
     return feedback_obj
