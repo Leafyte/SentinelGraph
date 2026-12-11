@@ -403,10 +403,102 @@ def build_fact_sheet(state: Dict[str, Any]) -> Dict[str, Any]:
         red_flags.append({"code": "REPEAT_ALERTS", "strength": "MODERATE",
                           "description": "The account already has two or more earlier alerts.", "claim_id": None})
 
+    # Phase 6: Optional LLM claim proposal — every proposed claim is checked against
+    # deterministic `fact_checker.verify_claim`; unverifiable claims are dropped, never shown.
+    llm_proposed_accepted = 0
+    llm_proposed_dropped = 0
+    fact_sheet_mode = "fallback"
+    if not state.get("no_llm_mode") and not state.get("rules_only_mode"):
+        from app.services.llm import llm_service
+        if not llm_service.is_mock:
+            accepted, dropped, mode = propose_and_filter_llm_claims(
+                claims, state, llm=llm_service
+            )
+            claims.extend(accepted)
+            llm_proposed_accepted = len(accepted)
+            llm_proposed_dropped = dropped
+            fact_sheet_mode = mode
+
     return {
         "subject_accounts": subject_accounts,
         "window_label": window_label,
         "window_txn_count": len(window_txns),
         "claims": claims,
         "red_flags": red_flags,
+        "fact_sheet_mode": fact_sheet_mode,
+        "llm_claims_accepted": llm_proposed_accepted,
+        "llm_claims_dropped": llm_proposed_dropped,
     }
+
+
+def propose_and_filter_llm_claims(
+    existing_claims: List[Dict[str, Any]],
+    state: Dict[str, Any],
+    *,
+    llm=None,
+):
+    """Ask the LLM to propose additional evidence-linked claims with checkable assertions,
+    then verify every proposed claim with deterministic `verify_claim` and DROP unverifiable ones.
+    """
+    from pydantic import BaseModel, Field
+    from app.agents.fact_checker import verify_claim
+    from app.services.llm import llm_service as default_llm, wrap_untrusted_data
+
+    class _AssertionSchema(BaseModel):
+        metric: str
+        op: str = "=="
+        value: Any
+
+    class _ProposedClaimSchema(BaseModel):
+        claim_id: str
+        category: str = "WHAT"
+        text: str
+        evidence_ids: List[str] = Field(default_factory=list)
+        assertions: List[_AssertionSchema] = Field(default_factory=list)
+
+    class _ProposedClaimsListSchema(BaseModel):
+        claims: List[_ProposedClaimSchema] = Field(default_factory=list)
+
+    client = llm or default_llm
+    existing_ids = {c.get("claim_id") for c in existing_claims}
+    if client.is_mock:
+        return [], 0, "fallback"
+
+    res, rec = client.complete_structured(
+        step="fact_sheet_claims",
+        system_prompt=(
+            "You propose supplementary evidence-linked AML fact-sheet claims in JSON. "
+            "Every claim MUST include real record IDs in `evidence_ids` and exact machine-checkable "
+            "`assertions` (`metric`, `op`, `value`) that match every number written in `text`. "
+            "Unverifiable claims are strictly discarded."
+        ),
+        user_prompt=(
+            f"{wrap_untrusted_data('EXISTING_CLAIMS', existing_claims[:8])}\n"
+            'Respond in JSON: {"claims":[{"claim_id":"C_LLM_1","category":"WHAT","text":"...","evidence_ids":["TXN_..."],"assertions":[{"metric":"txn_count","op":"==","value":1}]}]}'
+        ),
+        response_model=_ProposedClaimsListSchema,
+        fallback_fn=lambda: {"claims": []},
+        audit_trail=state.setdefault("llm_calls", []),
+    )
+    if rec["mode"] not in {"llm", "cached"}:
+        return [], 0, "fallback"
+
+    accepted: List[Dict[str, Any]] = []
+    dropped = 0
+    db = SessionLocal()
+    try:
+        for prop in res.get("claims") or []:
+            if prop.get("claim_id") in existing_ids:
+                dropped += 1
+                continue
+            check = verify_claim(prop, db)
+            if check.get("status") == "VERIFIED":
+                prop["proposed_by"] = f"llm:{client.provider}/{client.model}"
+                accepted.append(prop)
+                existing_ids.add(prop["claim_id"])
+            else:
+                dropped += 1
+    finally:
+        db.close()
+
+    return accepted, dropped, "llm+verified"

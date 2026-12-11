@@ -31,14 +31,64 @@ def report_sar_drafting_node(state: InvestigationState) -> InvestigationState:
     fact_sheet = state.get("fact_sheet", {"claims": [], "red_flags": []})
     decision = state.get("filing_decision", {"decision": "NO_FILE", "tier": None, "reasons": []})
 
-    drafted = llm_service.draft_str_narrative(
-        fact_sheet,
-        alert,
-        cust,
-        decision,
-        audit_trail=state.setdefault("llm_calls", []),
+    drafted = (
+        {
+            "claims": [dict(c) for c in fact_sheet.get("claims", [])],
+            "modus_operandi": llm_service.MODUS_OPERANDI.get(
+                alert.get("alert_type", "ANOMALY"),
+                "The activity is a statistical outlier compared with the customer's usual behaviour and declared profile.",
+            ),
+            "drafted_by": "deterministic-template",
+            "mode": "fallback",
+        }
+        if state.get("no_llm_mode")
+        else llm_service.draft_str_narrative(
+            fact_sheet,
+            alert,
+            cust,
+            decision,
+            audit_trail=state.setdefault("llm_calls", []),
+        )
     )
     is_str = decision.get("decision") == "FILE_STR"
+
+    cited_txns = list(
+        dict.fromkeys(
+            eid
+            for c in drafted["claims"]
+            for eid in (c.get("evidence_ids") or [])
+            if str(eid).startswith(("TXN_", "ING_", "API_", "IBM_"))
+        )
+    )
+    fiu_ind_str = {
+        "report_details": {
+            "report_type": "STR" if is_str else "CLOSURE_MEMO",
+            "case_id": state.get("case_id"),
+            "alert_id": state.get("alert_id"),
+            "alert_type": alert.get("alert_type"),
+            "tier": decision.get("tier"),
+            "ai_confidence": decision.get("ai_confidence"),
+            "file_by_date": decision.get("file_by_date"),
+            "generated_at": datetime.datetime.utcnow().isoformat() + "Z",
+        },
+        "principal_officer": {
+            "institution": "Susheva Bank",
+            "designation": "Principal Officer (PMLA)",
+            "requires_human_signoff": True,
+        },
+        "linked_individuals": [
+            {
+                "customer_id": cust.get("customer_id"),
+                "full_name": cust.get("full_name"),
+                "occupation": cust.get("occupation"),
+                "risk_tier": cust.get("risk_tier"),
+                "country": cust.get("country", "IN"),
+            }
+        ],
+        "linked_accounts": fact_sheet.get("subject_accounts", []),
+        "transactions": cited_txns,
+        "grounds_of_suspicion": fact_sheet.get("red_flags", []) if is_str else [],
+    }
 
     report: Dict[str, Any] = {
         "report_type": "STR_DRAFT" if is_str else "NO_FILE_MEMO",
@@ -51,11 +101,15 @@ def report_sar_drafting_node(state: InvestigationState) -> InvestigationState:
         "window_label": fact_sheet.get("window_label"),
         "risk_score": risk.get("final_risk_score"),
         "risk_band": risk.get("final_risk_band"),
+        "shap_top_reasons": risk.get("shap_top_reasons", []),
         "filing_decision": decision,
+        "fiu_ind_str": fiu_ind_str,
         "grounds_of_suspicion": fact_sheet.get("red_flags", []) if is_str else [],
         "claims": drafted["claims"],
         "modus_operandi": drafted["modus_operandi"],
         "drafted_by": drafted.get("drafted_by", "deterministic"),
+        "mode": drafted.get("mode", "fallback"),
+        "uncertainty_notes": (state.get("reasoning_output") or {}).get("uncertainty_notes", []),
         "requires_human_signoff": True,
         "recommended_action": decision.get("recommended_action"),
     }
