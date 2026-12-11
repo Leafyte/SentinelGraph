@@ -1,6 +1,28 @@
+import ipaddress
 import os
+from urllib.parse import urlparse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
+
+
+def is_private_or_local_url(url: Optional[str]) -> bool:
+    """True when `url` targets localhost or a private/loopback RFC1918 network."""
+    if not url or not url.strip():
+        return False
+    try:
+        parsed = urlparse(url.strip())
+        host = (parsed.hostname or "").strip().lower()
+    except ValueError:
+        return False
+    if not host:
+        return False
+    if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".local") or host.endswith(".internal"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_loopback or ip.is_private or ip.is_link_local
+    except ValueError:
+        return False
 
 
 class Settings(BaseSettings):
@@ -12,10 +34,24 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     
-    # Groq LLM Configuration (Groq only)
+    # Provider-Agnostic LLM Configuration
+    # Supported providers: groq | openai_compatible | anthropic | mock
+    LLM_PROVIDER: Optional[str] = None
+    LLM_API_KEY: Optional[str] = None
+    LLM_MODEL: Optional[str] = None
+    LLM_BASE_URL: Optional[str] = None  # e.g. http://localhost:11434/v1 for Ollama / vLLM / LM Studio
+    LLM_TIMEOUT_S: float = 30.0
+    LLM_MAX_RETRIES: int = 2
+    LLM_MAX_TOKENS: int = 2048
+    LLM_TEMPERATURE: float = 0.1
+    # None = auto (mask PII for external providers; skip only for openai_compatible on localhost/private network)
+    LLM_MASK_PII: Optional[bool] = None
+    LLM_CACHE_ENABLED: bool = True
+
+    # Legacy Groq settings (preserved for backward compatibility)
     GROQ_API_KEY: Optional[str] = None
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
-    USE_MOCK_LLM: bool = False  # Automatically defaults to True if GROQ_API_KEY is not set
+    USE_MOCK_LLM: bool = False  # Automatically defaults to mock if no provider/key is configured
     
     # Database Configuration
     # Supports Postgres in Docker/Production and SQLite fallback for instant zero-dependency local runs
@@ -57,10 +93,59 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
-    
+
+    @property
+    def effective_llm_provider(self) -> str:
+        if self.USE_MOCK_LLM:
+            return "mock"
+        if self.LLM_PROVIDER and self.LLM_PROVIDER.strip():
+            prov = self.LLM_PROVIDER.strip().lower()
+            if prov in {"groq", "openai_compatible", "anthropic", "mock"}:
+                return prov
+            return "mock"
+        # Backward compatibility: if legacy GROQ_API_KEY or LLM_API_KEY is supplied, default to groq
+        key = (self.LLM_API_KEY or self.GROQ_API_KEY or "").strip()
+        if key and not key.startswith("gsk_placeholder"):
+            return "groq"
+        return "mock"
+
+    @property
+    def effective_llm_api_key(self) -> Optional[str]:
+        raw = (self.LLM_API_KEY or self.GROQ_API_KEY or "").strip()
+        if not raw or raw.startswith("gsk_placeholder"):
+            return None
+        return raw
+
+    @property
+    def effective_llm_model(self) -> str:
+        if self.LLM_MODEL and self.LLM_MODEL.strip():
+            return self.LLM_MODEL.strip()
+        prov = self.effective_llm_provider
+        if prov == "groq":
+            return self.GROQ_MODEL
+        if prov == "anthropic":
+            return "claude-3-5-sonnet-latest"
+        if prov == "openai_compatible":
+            return "llama3.1"
+        return "mock-deterministic"
+
+    @property
+    def should_mask_pii(self) -> bool:
+        if self.LLM_MASK_PII is not None:
+            return bool(self.LLM_MASK_PII)
+        if self.effective_llm_provider == "openai_compatible" and is_private_or_local_url(self.LLM_BASE_URL):
+            return False
+        return True
+
     @property
     def is_mock_llm(self) -> bool:
-        return self.USE_MOCK_LLM or not self.GROQ_API_KEY or self.GROQ_API_KEY.strip() == "" or self.GROQ_API_KEY.startswith("gsk_placeholder")
+        prov = self.effective_llm_provider
+        if prov == "mock":
+            return True
+        if prov == "openai_compatible":
+            # Local/private servers (e.g. Ollama) often do not require an API key, only a base URL.
+            return not (self.LLM_BASE_URL and self.LLM_BASE_URL.strip())
+        return not self.effective_llm_api_key
 
 
 settings = Settings()

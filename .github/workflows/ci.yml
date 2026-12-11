@@ -27,6 +27,7 @@ jobs:
       run:
         working-directory: backend
     env:
+      LLM_PROVIDER: "mock"
       USE_MOCK_LLM: "true"
       DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql://sentinel:ci-only-password@localhost:5432/sentinelgraph_test' || 'sqlite:///./ci.db' }}
     steps:
@@ -49,6 +50,7 @@ jobs:
       run:
         working-directory: backend
     env:
+      LLM_PROVIDER: "mock"
       USE_MOCK_LLM: "true"
     steps:
       - uses: actions/checkout@v4

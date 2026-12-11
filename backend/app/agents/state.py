@@ -33,6 +33,7 @@ class InvestigationState(TypedDict):
     needs_more_evidence: bool
     missing_evidence_reasons: List[str]
     
-    # Full chronological execution trail & Audit records
+    # Full chronological execution trail, LLM call telemetry & Audit records
     agent_trail: List[Dict[str, Any]]
+    llm_calls: List[Dict[str, Any]]
     audit_logs: List[Dict[str, Any]]

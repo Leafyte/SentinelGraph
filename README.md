@@ -158,7 +158,10 @@ cp .env.example .env          # set POSTGRES_PASSWORD (no default on purpose)
 docker compose up --build     # UI http://localhost:3000 · API http://localhost:8000/docs
 ```
 
-**Optional LLM:** set `GROQ_API_KEY` in `.env`. Everything works without it.
+**Optional LLM (API key or self-hosted custom model):** Everything works deterministically out of the box with `LLM_PROVIDER=mock`. To enable an LLM, set `LLM_PROVIDER` (`groq`, `openai_compatible`, `anthropic`, or `mock`), `LLM_API_KEY`, and `LLM_MODEL` in `.env` (legacy `GROQ_API_KEY` also continues to work).
+
+- **Self-hosted / custom bank LLM (`openai_compatible`):** Point `LLM_BASE_URL` at any OpenAI-compatible server—such as **Ollama** (`http://localhost:11434/v1`), **vLLM**, **LM Studio**, or an internal fine-tuned model hosted inside the bank's VPC. **Why a bank wants this:** sensitive customer KYC data, account numbers, and transaction trails **never leave the bank's network**, satisfying RBI data-localization and banking secrecy requirements.
+- **Automatic PII masking & prompt-injection defence:** When calling external cloud providers (`groq`, `anthropic`, or remote endpoints), SentinelGraph automatically masks customer names, Indian PANs, phone numbers, emails, and replaces account IDs with stable aliases (`ACC_A`, `ACC_B`…) before sending prompts, then un-masks structured responses locally. Masking is automatically skipped only for `openai_compatible` on localhost/private networks (controllable via `LLM_MASK_PII`). Untrusted text (transaction remarks, KYC notes, uploaded documents) is wrapped in explicit data delimiters, every response is Pydantic-validated (retried once on error, with clean deterministic fallback), cached by prompt hash, and logged as its own `LLM_CALL` entry in the case's SHA-256 hash-chained audit trail.
 
 **Tests:** `cd backend && python -m pytest tests -q`. There are 31 tests: the fact checker catching hallucinations, the filing policy,
 the approval gate, audit-chain tamper detection, the external-dataset loader and the end-to-end pipeline. CI runs them on **SQLite and PostgreSQL**,

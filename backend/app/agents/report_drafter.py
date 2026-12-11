@@ -31,7 +31,13 @@ def report_sar_drafting_node(state: InvestigationState) -> InvestigationState:
     fact_sheet = state.get("fact_sheet", {"claims": [], "red_flags": []})
     decision = state.get("filing_decision", {"decision": "NO_FILE", "tier": None, "reasons": []})
 
-    drafted = llm_service.draft_str_narrative(fact_sheet, alert, cust, decision)
+    drafted = llm_service.draft_str_narrative(
+        fact_sheet,
+        alert,
+        cust,
+        decision,
+        audit_trail=state.setdefault("llm_calls", []),
+    )
     is_str = decision.get("decision") == "FILE_STR"
 
     report: Dict[str, Any] = {

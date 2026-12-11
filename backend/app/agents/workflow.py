@@ -173,6 +173,7 @@ def execute_investigation_case(
         "needs_more_evidence": False,
         "missing_evidence_reasons": [],
         "agent_trail": [],
+        "llm_calls": [],
         "audit_logs": []
     }
 

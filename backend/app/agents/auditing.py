@@ -44,12 +44,17 @@ def auditing_node(state: InvestigationState) -> InvestigationState:
     case_id = state.get("case_id")
     alert_id = state.get("alert_id")
     trail = state.get("agent_trail", [])
+    llm_calls = state.get("llm_calls", [])
     now_iso = datetime.datetime.utcnow().isoformat()
 
     audit_records: List[Dict[str, Any]] = []
     prev_hash = GENESIS_HASH
 
-    for step in trail:
+    # Combine agent trail steps and dedicated LLM_CALL records into one chronological hash chain.
+    combined_steps = list(trail) + list(llm_calls)
+    combined_steps.sort(key=lambda s: s.get("timestamp", now_iso))
+
+    for step in combined_steps:
         actor = step.get("agent_name", "UnknownAgent")
         action = step.get("action", "ACTION_TAKEN")
         # Round-trip through JSON so the hashed payload is exactly what the database stores.

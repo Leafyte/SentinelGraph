@@ -12,7 +12,13 @@ def reasoning_node(state: InvestigationState) -> InvestigationState:
     hypotheses = state.get("hypotheses", [])
     iteration = state.get("iteration_count", 1)
 
-    reasoning_res = llm_service.analyze_and_reason(assembled, hypotheses, iteration)
+    reasoning_res = llm_service.analyze_and_reason(
+        assembled,
+        hypotheses,
+        iteration,
+        customer_info=state.get("customer_data"),
+        audit_trail=state.setdefault("llm_calls", []),
+    )
 
     # Evaluate loop-back conditions
     confidence = reasoning_res.get("confidence_score", 0.85)
