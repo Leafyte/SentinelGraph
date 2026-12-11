@@ -18,11 +18,11 @@ import { ALERT_TYPE_LABEL, alertTypeLabel, getPlannerMode } from '../labels';
 import { InvestigationCaseSummary } from '../types';
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: 'border-dashed border-black bg-white text-black',
-  TRIAGED: 'border-black bg-white text-black',
-  INVESTIGATING: 'border-black bg-white text-black font-bold',
-  ESCALATED: 'border-black bg-black text-white font-bold',
-  CLOSED: 'border-black bg-white text-black',
+  PENDING: 'border-[#ffe071] bg-[#fff4ce] text-[#854d0e]',
+  TRIAGED: 'border-[#b1f8ff] bg-[#f0fbfe] text-[#005870]',
+  INVESTIGATING: 'border-[#009bbe] bg-[#009bbe] text-white font-bold',
+  ESCALATED: 'border-[#e74a44] bg-[#e74a44] text-white font-bold',
+  CLOSED: 'border-[#15be74]/40 bg-[#15be74]/10 text-[#0d7a4a]',
 };
 
 /** Raw alerts from monitoring, styled in pure B&W rounded neo-brutalism. */
@@ -114,21 +114,18 @@ export const AlertsPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
-        <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            SUSHEVA BANK · TRANSACTION MONITORING
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dedede]">
+        <div className="flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">Alerts</h1>
+          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-[5px] bg-[#ffece8] text-[#ba2c2a] border border-[#ffccc4] tabular-nums">
+            {shown.length} SHOWN
           </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Alerts</h1>
-          <p className="font-mono text-xs mt-1">
-            INDIA AML RULES + ISOLATION FOREST · SELECT AN ALERT TO INVESTIGATE
-          </p>
         </div>
         <button
           type="button"
           onClick={fetchAlerts}
           disabled={loading}
-          className="self-start sm:self-auto px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5"
+          className="px-3.5 py-1.5 rounded-[6px] bg-white border border-[#dedede] text-[#333333] hover:border-[#009bbe] hover:text-[#070707] font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 transition-colors"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -136,7 +133,7 @@ export const AlertsPage: React.FC = () => {
       </div>
 
       {(error || actionError) && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 rounded-lg border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-mono text-xs flex items-center justify-between gap-3">
           <span>
             <strong>[{actionError ? 'INVESTIGATION FAILED' : 'LOAD ERROR'}]</strong> {actionError || error}
           </span>
@@ -144,7 +141,7 @@ export const AlertsPage: React.FC = () => {
             <button
               type="button"
               onClick={fetchAlerts}
-              className="px-3.5 py-1 rounded-full border border-white bg-white text-black font-bold uppercase"
+              className="px-3 py-0.5 rounded bg-[#e74a44] text-white font-bold uppercase"
             >
               Retry
             </button>
@@ -226,23 +223,23 @@ export const AlertsPage: React.FC = () => {
         </section>
       )}
 
-      {/* Pill Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[220px] relative">
-          <Search className="h-4 w-4 text-black absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="h-3.5 w-3.5 text-[#898989] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Filter by account ID, alert ID, pattern, or trigger reason…"
+            placeholder="Filter by account ID, alert ID, pattern…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs text-black focus:outline-none focus:shadow-brutal-sm"
+            className="w-full pl-9 pr-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs text-[#070707] focus:outline-none focus:ring-2 focus:ring-[#009bbe]/30 focus:border-[#009bbe]"
           />
         </div>
         <select
           aria-label="Filter by severity"
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          className="px-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs font-bold uppercase text-black focus:outline-none focus:shadow-brutal-sm"
+          className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
         >
           <option value="">All severities</option>
           <option value="CRITICAL">Critical</option>
@@ -250,16 +247,32 @@ export const AlertsPage: React.FC = () => {
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
         </select>
-        <select aria-label="Filter by alert status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs font-bold uppercase">
-          <option value="">All statuses</option><option value="PENDING">Pending</option><option value="TRIAGED">Triaged</option><option value="INVESTIGATING">Investigating</option><option value="ESCALATED">Escalated</option><option value="CLOSED">Closed</option>
+        <select
+          aria-label="Filter by alert status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
+        >
+          <option value="">All statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="TRIAGED">Triaged</option>
+          <option value="INVESTIGATING">Investigating</option>
+          <option value="ESCALATED">Escalated</option>
+          <option value="CLOSED">Closed</option>
         </select>
-        <label className="flex items-center gap-2 rounded-full border-2 border-black px-3 py-2 font-mono text-[10px] uppercase">From<input aria-label="Alerts from date" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="bg-transparent text-xs"/></label>
-        <label className="flex items-center gap-2 rounded-full border-2 border-black px-3 py-2 font-mono text-[10px] uppercase">To<input aria-label="Alerts to date" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="bg-transparent text-xs"/></label>
+        <label className="flex items-center gap-1.5 rounded-[6px] border border-[#dedede] bg-white px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[#696969]">
+          From
+          <input aria-label="Alerts from date" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="bg-transparent text-xs text-[#070707]" />
+        </label>
+        <label className="flex items-center gap-1.5 rounded-[6px] border border-[#dedede] bg-white px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[#696969]">
+          To
+          <input aria-label="Alerts to date" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="bg-transparent text-xs text-[#070707]" />
+        </label>
         <select
           aria-label="Filter by detection pattern"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs font-bold uppercase text-black focus:outline-none focus:shadow-brutal-sm"
+          className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
         >
           <option value="">All patterns</option>
           {Object.entries(ALERT_TYPE_LABEL).map(([k, v]) => (
@@ -273,14 +286,14 @@ export const AlertsPage: React.FC = () => {
       {/* Table */}
       <div className="brutal-card overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center font-mono text-xs">LOADING ALERTS…</div>
+          <div className="p-10 text-center font-mono text-xs text-[#898989]">LOADING ALERTS…</div>
         ) : shown.length === 0 ? (
-          <div className="p-10 text-center font-mono text-xs">NO ALERTS MATCH THE CURRENT FILTERS.</div>
+          <div className="p-10 text-center font-mono text-xs text-[#898989]">NO ALERTS MATCH THE CURRENT FILTERS.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b-2 border-black bg-black text-white font-mono uppercase tracking-wider text-[11px]">
+                <tr className="u21-dark-surface text-white font-mono uppercase tracking-wider text-[10px]">
                   <th className="py-3 px-5 font-bold">Pattern</th>
                   <th className="py-3 px-4 font-bold">Trigger summary</th>
                   <th className="py-3 px-4 font-bold">Entity</th>
@@ -290,45 +303,75 @@ export const AlertsPage: React.FC = () => {
                   <th className="py-3 px-5 text-right font-bold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-black">
+              <tbody className="divide-y divide-[#ebebeb]">
                 {shown.map((a) => {
                   const relatedCase = caseForAlert(a.alert_id);
                   return (
-                  <tr key={a.id} className="bg-white hover:bg-black/5 transition-colors">
-                    <td className="py-3.5 px-5 whitespace-nowrap">
-                      <div className="font-display font-bold">{alertTypeLabel(a.alert_type)}</div>
-                      <div className="font-mono text-[11px]">{a.alert_id}</div>
-                    </td>
-                    <td className="py-3.5 px-4 max-w-md leading-snug" title={a.trigger_reason}>
-                      <span className="line-clamp-2">{a.trigger_reason}</span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono font-bold whitespace-nowrap">{a.entity_type === 'ACCOUNT' || a.entity_type === 'CUSTOMER' ? <Link to={`/entities/${encodeURIComponent(a.entity_id)}`} className="underline">{a.entity_id}</Link> : a.entity_id}</td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <RiskBadge band={a.severity} score={a.raw_score} size="sm" />
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full border text-[10px] font-mono uppercase ${
-                          STATUS_STYLE[a.status] || 'border-black bg-white text-black'
-                        }`}
-                      >
-                        {a.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">{relatedCase ? <button type="button" onClick={() => navigate(`/investigations/${relatedCase.case_id}`)} className="font-mono font-bold underline">{relatedCase.case_id}</button> : <span className="font-mono text-[10px]">Not investigated</span>}</td>
-                    <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                      {relatedCase ? <button type="button" onClick={() => navigate(`/investigations/${relatedCase.case_id}`)} className="px-3.5 py-1.5 bg-white text-black font-mono text-[11px] font-bold uppercase border-2 border-black rounded-full hover:bg-black hover:text-white">Open case</button> : <button
-                        type="button"
-                        onClick={() => investigate(a.alert_id)}
-                        disabled={investigatingId !== null || offline}
-                        title={offline ? 'Unavailable in offline snapshot mode' : 'Run investigation'}
-                        className="px-3.5 py-1.5 bg-black text-white font-mono text-[11px] font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                        {investigatingId === a.alert_id ? 'Running…' : 'Investigate'}
-                      </button>}
-                    </td>
-                  </tr>
+                    <tr key={a.id} className="bg-white hover:bg-[#f5f5f5] transition-colors">
+                      <td className="py-3 px-5 whitespace-nowrap">
+                        <div className="font-display font-bold text-[#070707]">{alertTypeLabel(a.alert_type)}</div>
+                        <div className="font-mono text-[10px] text-[#898989]">{a.alert_id}</div>
+                      </td>
+                      <td className="py-3 px-4 max-w-md leading-snug text-[#4d4d4d]" title={a.trigger_reason}>
+                        <span className="line-clamp-2">{a.trigger_reason}</span>
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold whitespace-nowrap">
+                        {a.entity_type === 'ACCOUNT' || a.entity_type === 'CUSTOMER' ? (
+                          <Link to={`/entities/${encodeURIComponent(a.entity_id)}`} className="text-[#009bbe] hover:underline">
+                            {a.entity_id}
+                          </Link>
+                        ) : (
+                          a.entity_id
+                        )}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <RiskBadge band={a.severity} score={a.raw_score} size="sm" />
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-[5px] border text-[10px] font-mono uppercase ${
+                            STATUS_STYLE[a.status] || 'border-[#dedede] bg-[#f5f5f5] text-[#4d4d4d]'
+                          }`}
+                        >
+                          {a.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {relatedCase ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/investigations/${relatedCase.case_id}`)}
+                            className="font-mono font-bold text-[#009bbe] hover:underline"
+                          >
+                            {relatedCase.case_id}
+                          </button>
+                        ) : (
+                          <span className="font-mono text-[10px] text-[#898989]">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-5 text-right whitespace-nowrap">
+                        {relatedCase ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/investigations/${relatedCase.case_id}`)}
+                            className="px-3 py-1.5 rounded-[6px] bg-white border border-[#dedede] text-[#070707] font-mono text-[11px] font-bold uppercase hover:border-[#009bbe] hover:text-[#009bbe] transition-colors"
+                          >
+                            Open case
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => investigate(a.alert_id)}
+                            disabled={investigatingId !== null || offline}
+                            title={offline ? 'Unavailable in offline snapshot mode' : 'Run investigation'}
+                            className="px-3 py-1.5 rounded-[6px] bg-[#e74a44] text-white font-mono text-[11px] font-bold uppercase hover:bg-[#ba2c2a] disabled:opacity-40 inline-flex items-center gap-1.5 transition-colors"
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                            {investigatingId === a.alert_id ? 'Running…' : 'Investigate'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>

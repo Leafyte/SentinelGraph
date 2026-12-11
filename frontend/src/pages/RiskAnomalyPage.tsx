@@ -66,40 +66,30 @@ export const RiskAnomalyPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="pb-4 border-b-2 border-dashed border-black">
-        <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-          MODULES F &amp; G · EXPLAINABLE SCORING &amp; ML
-        </span>
-        <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Risk &amp; Anomaly Detection</h1>
-        <p className="font-mono text-xs mt-1">
-          NON-PROTECTED BEHAVIORAL RISK SCORING · ISOLATION FOREST + LOF + Z-SCORE + GRAPH OUTLIERS
-        </p>
-      </div>
-
       {error && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs">
+        <div className="px-4 py-2.5 rounded-lg border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-mono text-xs">
           <strong>[ERROR]</strong> {error}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="inline-flex rounded-[6px] border border-[#dedede] bg-white p-0.5">
         <button
           type="button"
           onClick={() => setTab('risk')}
-          className={`px-4 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase ${
-            tab === 'risk' ? 'bg-black text-white shadow-brutal-sm' : 'bg-white text-black'
+          className={`px-4 py-1.5 rounded-[4px] font-mono text-xs font-bold uppercase transition-colors ${
+            tab === 'risk' ? 'bg-[#070707] text-white' : 'text-[#696969] hover:text-[#070707]'
           }`}
         >
-          Dynamic Account Risk ({leaderboard.length})
+          Account Risk ({leaderboard.length})
         </button>
         <button
           type="button"
           onClick={() => setTab('anomalies')}
-          className={`px-4 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase ${
-            tab === 'anomalies' ? 'bg-black text-white shadow-brutal-sm' : 'bg-white text-black'
+          className={`px-4 py-1.5 rounded-[4px] font-mono text-xs font-bold uppercase transition-colors ${
+            tab === 'anomalies' ? 'bg-[#070707] text-white' : 'text-[#696969] hover:text-[#070707]'
           }`}
         >
-          Multi-Model Anomaly Scan ({anomalies?.total_anomalies ?? '—'})
+          Anomaly Scan ({anomalies?.total_anomalies ?? '—'})
         </button>
       </div>
 
@@ -109,33 +99,33 @@ export const RiskAnomalyPage: React.FC = () => {
           <div className="lg:col-span-5 space-y-3">
             <div className="flex gap-2">
               <div className="flex-1 relative">
-                <Search className="h-4 w-4 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="h-3.5 w-3.5 text-[#898989] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={lookupAcc}
                   onChange={(e) => setLookupAcc(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && inspectAccount()}
                   placeholder="Score any account ID…"
-                  className="w-full pl-9 pr-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+                  className="w-full pl-9 pr-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#009bbe]/30 focus:border-[#009bbe]"
                 />
               </div>
               <button
                 type="button"
                 onClick={inspectAccount}
-                className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black"
+                className="px-4 py-2 rounded-[6px] bg-[#009bbe] hover:bg-[#007795] text-white font-mono text-xs font-bold uppercase transition-colors"
               >
                 Score
               </button>
             </div>
 
             <div className="brutal-card overflow-hidden">
-              <div className="px-4 py-3 bg-black text-white font-mono text-xs font-bold uppercase">
+              <div className="px-4 py-3 u21-dark-surface text-white font-mono text-xs font-bold uppercase">
                 Account Risk Leaderboard
               </div>
               {loading ? (
-                <div className="p-8 text-center font-mono text-xs">COMPUTING SCORES…</div>
+                <div className="p-8 text-center font-mono text-xs text-[#898989]">COMPUTING SCORES…</div>
               ) : (
-                <ul className="divide-y-2 divide-black max-h-[540px] overflow-y-auto">
+                <ul className="divide-y divide-[#ebebeb] max-h-[540px] overflow-y-auto">
                   {leaderboard.map((item) => {
                     const active = selectedRisk?.account_id === item.account_id;
                     return (
@@ -144,16 +134,16 @@ export const RiskAnomalyPage: React.FC = () => {
                           type="button"
                           onClick={() => setSelectedRisk(item)}
                           className={`w-full text-left px-4 py-3 flex items-center justify-between gap-2 transition-colors ${
-                            active ? 'bg-black text-white' : 'bg-white text-black hover:bg-black/5'
+                            active ? 'bg-[#102e44] text-white' : 'bg-white text-[#070707] hover:bg-[#f5f5f5]'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="font-display text-xs font-bold truncate">{item.holder_name}</div>
-                            <div className="font-mono text-[10px] opacity-80">{item.account_id}</div>
+                            <div className={`font-mono text-[10px] ${active ? 'text-[#46daff]' : 'text-[#898989]'}`}>{item.account_id}</div>
                           </div>
                           <span
-                            className={`font-mono text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                              active ? 'border-white bg-white text-black' : 'border-black'
+                            className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-[5px] ${
+                              active ? 'bg-[#e74a44] text-white' : 'bg-[#f5f5f5] border border-[#dedede] text-[#070707]'
                             }`}
                           >
                             {item.risk_score} · {item.risk_category}
@@ -171,49 +161,44 @@ export const RiskAnomalyPage: React.FC = () => {
           <div className="lg:col-span-7">
             {selectedRisk ? (
               <div className="brutal-card p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-black pb-3">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ebebeb] pb-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold uppercase">{selectedRisk.holder_name}</h2>
-                    <div className="font-mono text-xs">{selectedRisk.account_id}</div>
+                    <h2 className="font-display text-lg font-bold text-[#070707]">{selectedRisk.holder_name}</h2>
+                    <div className="font-mono text-xs text-[#898989]">{selectedRisk.account_id}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <RiskBadge band={selectedRisk.risk_category} score={selectedRisk.risk_score} size="lg" />
-                    <span className="px-3 py-1 rounded-full border-2 border-black font-mono text-[11px] font-bold">
+                    <span className="px-2.5 py-1 rounded-[5px] border border-[#dedede] bg-[#f5f5f5] font-mono text-[11px] font-bold text-[#333333]">
                       CONF: {selectedRisk.confidence} ({Math.round(selectedRisk.data_completeness * 100)}%)
                     </span>
                   </div>
                 </div>
 
-                <p className="text-sm font-medium">{selectedRisk.explanation}</p>
-
-                <div className="space-y-2.5">
-                  {selectedRisk.indicators.map((ind: any) => (
-                    <div key={ind.code} className="p-3.5 rounded-2xl border-2 border-black space-y-1">
-                      <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                        <span className="font-bold uppercase">
-                          {ind.triggered ? '● ' : '○ '}
-                          {ind.name}
-                        </span>
-                        <span className="font-bold tabular-nums">
-                          {ind.points} / {ind.max_points} pts
-                        </span>
-                      </div>
-                      <p className="text-xs">{ind.detail}</p>
-                      {ind.supporting_txn_ids?.length > 0 && (
-                        <div className="font-mono text-[10px] opacity-80">
-                          TXNS: {ind.supporting_txn_ids.join(', ')}
+                <div className="space-y-2">
+                  {selectedRisk.indicators.map((ind: any) => {
+                    const pctBar = ind.max_points > 0 ? Math.min(100, Math.round((ind.points / ind.max_points) * 100)) : 0;
+                    return (
+                      <div key={ind.code} className="p-3 rounded-xl border border-[#dedede] bg-[#f5f5f5]/50 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                          <span className="font-bold uppercase text-[#070707] flex items-center gap-1.5">
+                            <span className={`h-2 w-2 rounded-full ${ind.triggered ? 'bg-[#e74a44]' : 'bg-[#c7c7c7]'}`} />
+                            {ind.name}
+                          </span>
+                          <span className="font-bold tabular-nums text-[#009bbe]">
+                            {ind.points} / {ind.max_points} pts
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="px-4 py-2.5 rounded-2xl border-2 border-dashed border-black font-mono text-[11px]">
-                  <strong>[GOVERNANCE]</strong> {selectedRisk.governance_notice}
+                        <div className="h-1.5 w-full rounded-full bg-[#ebebeb] overflow-hidden">
+                          <div className={`h-full ${ind.triggered ? 'bg-[#e74a44]' : 'bg-[#c7c7c7]'}`} style={{ width: `${pctBar}%` }} />
+                        </div>
+                        <p className="text-xs text-[#4d4d4d]">{ind.detail}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
-              <div className="brutal-card p-10 text-center font-mono text-xs">
+              <div className="brutal-card p-10 text-center font-mono text-xs text-[#898989]">
                 SELECT AN ACCOUNT TO INSPECT ITS EXPLAINABLE RISK BREAKDOWN.
               </div>
             )}

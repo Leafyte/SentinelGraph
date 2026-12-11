@@ -102,63 +102,56 @@ export const EvaluationPage: React.FC = () => {
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b-2 border-dashed border-black">
-        <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            SUSHEVA BANK · MODEL VALIDATION
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dedede]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">Evaluation</h1>
+          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-[5px] bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff]">
+            HELD-OUT BENCHMARK
           </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Evaluation</h1>
-          <p className="font-mono text-xs mt-1 max-w-2xl">
-            MEASURED END-TO-END ON HELD-OUT ALERTS ACROSS DETECTION, FILING, AND CORRUPTION TESTS
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={runAblation}
             disabled={runningAblation || offline}
             title={offline ? 'Unavailable in offline snapshot mode' : 'Run 4-stage ablation on held-out alerts'}
-            className="px-4 py-2.5 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white disabled:opacity-40 inline-flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-[6px] bg-[#009bbe] text-white font-mono text-xs font-bold uppercase hover:bg-[#007795] disabled:opacity-40 inline-flex items-center gap-1.5 shadow-sm transition-colors"
           >
             <Play className="h-3.5 w-3.5" />
-            {runningAblation ? 'Running 4-stage ablation…' : 'Run 4-stage ablation (60)'}
+            {runningAblation ? 'Running ablation…' : '4-stage ablation (60)'}
           </button>
           <button
             type="button"
             onClick={run}
             disabled={running || offline}
             title={offline ? 'Unavailable in offline snapshot mode' : 'Run held-out evaluation'}
-            className="px-5 py-2.5 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5"
+            className="px-4 py-1.5 rounded-[6px] bg-[#e74a44] text-white font-mono text-xs font-bold uppercase hover:bg-[#ba2c2a] disabled:opacity-40 inline-flex items-center gap-1.5 shadow-sm transition-colors"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
-            {running ? 'Running on 120 alerts…' : 'Run evaluation (120)'}
+            {running ? 'Running (120)…' : 'Run eval (120)'}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="tablist">
+      <div className="inline-flex rounded-[6px] border border-[#dedede] bg-white p-0.5" role="tablist">
         <button
           type="button"
           role="tab"
           aria-selected={section === 'benchmark'}
           onClick={() => setSection('benchmark')}
-          className={`px-5 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase transition-colors ${
-            section === 'benchmark'
-              ? 'bg-black text-white shadow-brutal-sm'
-              : 'bg-white text-black hover:bg-black hover:text-white'
+          className={`px-4 py-1.5 rounded-[4px] font-mono text-xs font-bold uppercase transition-colors ${
+            section === 'benchmark' ? 'bg-[#070707] text-white' : 'text-[#696969] hover:text-[#070707]'
           }`}
         >
-          Held-Out Benchmark &amp; Ablation
+          Benchmark &amp; Ablation
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={section === 'risk_ml'}
           onClick={() => setSection('risk_ml')}
-          className={`px-5 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase transition-colors ${
-            section === 'risk_ml'
-              ? 'bg-black text-white shadow-brutal-sm'
-              : 'bg-white text-black hover:bg-black hover:text-white'
+          className={`px-4 py-1.5 rounded-[4px] font-mono text-xs font-bold uppercase transition-colors ${
+            section === 'risk_ml' ? 'bg-[#070707] text-white' : 'text-[#696969] hover:text-[#070707]'
           }`}
         >
           Risk &amp; ML Models
@@ -171,12 +164,12 @@ export const EvaluationPage: React.FC = () => {
         <>
 
       {error && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 rounded-lg border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-mono text-xs flex items-center justify-between gap-3">
           <span>[EVALUATION ERROR] {error}</span>
           <button
             type="button"
             onClick={loadLatest}
-            className="px-3.5 py-1 rounded-full border border-white bg-white text-black font-bold uppercase"
+            className="px-3 py-0.5 rounded bg-[#e74a44] text-white font-bold uppercase"
           >
             Retry
           </button>
@@ -184,16 +177,30 @@ export const EvaluationPage: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="p-12 text-center font-mono text-xs">LOADING EVALUATION RESULTS…</div>
+        <div className="p-12 text-center font-mono text-xs text-[#898989] brutal-card">LOADING EVALUATION RESULTS…</div>
       ) : !m ? (
-        <div className="p-12 text-center font-mono text-xs border-2 border-dashed border-black rounded-3xl bg-white">
+        <div className="p-12 text-center font-mono text-xs text-[#898989] border border-dashed border-[#c7c7c7] rounded-2xl bg-white">
           NO STAGED EVALUATION RECORDED YET. RUN AN EVALUATION TO GENERATE METRICS.
         </div>
       ) : (
         <>
-          <section className="brutal-card p-5 space-y-3">
-            <div><h2 className="font-display font-bold uppercase">Reading these results</h2><p className="text-xs mt-1">Precision answers “of the cases flagged, how many were correct?” Recall answers “of the suspicious cases, how many were caught?” A false positive is a benign case flagged; a false negative is a suspicious case missed. Results describe the selected held-out dataset, not live performance guarantees.</p></div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs"><div className="rounded-xl border-2 border-black p-3"><b>True positives</b><div>{m?.filing.confusion.true_positives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>False positives</b><div>{m?.filing.confusion.false_positives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>False negatives</b><div>{m?.filing.confusion.false_negatives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>True negatives</b><div>{m?.filing.confusion.true_negatives}</div></div></div>
+          <section className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs">
+            <div className="brutal-card border-t-4 border-t-[#15be74] p-4">
+              <div className="text-[10px] font-bold uppercase text-[#696969]">True Positives</div>
+              <div className="text-2xl font-bold mt-1 text-[#0d7a4a]">{m?.filing.confusion.true_positives}</div>
+            </div>
+            <div className="brutal-card border-t-4 border-t-[#e74a44] p-4">
+              <div className="text-[10px] font-bold uppercase text-[#696969]">False Positives</div>
+              <div className="text-2xl font-bold mt-1 text-[#ba2c2a]">{m?.filing.confusion.false_positives}</div>
+            </div>
+            <div className="brutal-card border-t-4 border-t-[#f59e0b] p-4">
+              <div className="text-[10px] font-bold uppercase text-[#696969]">False Negatives</div>
+              <div className="text-2xl font-bold mt-1 text-[#854d0e]">{m?.filing.confusion.false_negatives}</div>
+            </div>
+            <div className="brutal-card border-t-4 border-t-[#009bbe] p-4">
+              <div className="text-[10px] font-bold uppercase text-[#696969]">True Negatives</div>
+              <div className="text-2xl font-bold mt-1 text-[#005870]">{m?.filing.confusion.true_negatives}</div>
+            </div>
           </section>
 
           {/* 4-Stage Ablation Grouped Bar Chart + Comparison Table */}
@@ -387,27 +394,25 @@ export const EvaluationPage: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-5 brutal-card p-5">
-                <div className="font-mono text-xs font-bold uppercase tracking-wider mb-3.5 border-b-2 border-dashed border-black pb-2">
+                <div className="font-mono text-xs font-bold uppercase tracking-wider mb-3.5 border-b border-[#ebebeb] pb-2 text-[#070707]">
                   Filing confusion matrix
                 </div>
                 <div className="grid grid-cols-3 gap-2.5 text-xs text-center items-center font-mono">
                   <div />
-                  <div className="font-bold uppercase">Filed STR</div>
-                  <div className="font-bold uppercase">Closed</div>
-                  <div className="text-left font-bold uppercase">Suspicious</div>
-                  <div className="p-3.5 rounded-2xl border-2 border-black bg-black text-white font-bold tabular-nums">
+                  <div className="font-bold uppercase text-[#696969]">Filed STR</div>
+                  <div className="font-bold uppercase text-[#696969]">Closed</div>
+                  <div className="text-left font-bold uppercase text-[#696969]">Suspicious</div>
+                  <div className="p-3.5 rounded-xl bg-[#15be74] text-white font-bold text-base tabular-nums">
                     {m.filing.confusion.true_positives}
                   </div>
-                  <div className="p-3.5 rounded-2xl border-2 border-dashed border-black bg-white font-bold tabular-nums">
+                  <div className="p-3.5 rounded-xl border border-[#ffe071] bg-[#fff4ce] text-[#854d0e] font-bold text-base tabular-nums">
                     {m.filing.confusion.false_negatives}
                   </div>
-                  <div className="text-left font-bold uppercase">Benign</div>
-                  <div className="p-3.5 rounded-2xl border-2 border-dashed border-black bw-hatch font-bold tabular-nums">
-                    <span className="bg-white px-2.5 py-0.5 rounded-full border border-black">
-                      {m.filing.confusion.false_positives}
-                    </span>
+                  <div className="text-left font-bold uppercase text-[#696969]">Benign</div>
+                  <div className="p-3.5 rounded-xl border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-bold text-base tabular-nums">
+                    {m.filing.confusion.false_positives}
                   </div>
-                  <div className="p-3.5 rounded-2xl border-2 border-black bg-white font-bold tabular-nums">
+                  <div className="p-3.5 rounded-xl border border-[#b1f8ff] bg-[#f0fbfe] text-[#005870] font-bold text-base tabular-nums">
                     {m.filing.confusion.true_negatives}
                   </div>
                 </div>
@@ -415,7 +420,7 @@ export const EvaluationPage: React.FC = () => {
 
               <div className="lg:col-span-7 overflow-x-auto brutal-card">
                 <table className="w-full text-xs">
-                  <thead className="bg-black text-white font-mono uppercase tracking-wider text-[11px]">
+                  <thead className="u21-dark-surface text-white font-mono uppercase tracking-wider text-[10px]">
                     <tr>
                       <th className="text-left py-3 px-5 font-bold">Pattern</th>
                       <th className="text-right py-3 px-3 font-bold">Cases</th>
@@ -424,14 +429,14 @@ export const EvaluationPage: React.FC = () => {
                       <th className="text-right py-3 px-5 font-bold">Correct</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y-2 divide-black">
+                  <tbody className="divide-y divide-[#ebebeb]">
                     {Object.entries(m.filing.by_alert_type).map(([k, v]) => (
-                      <tr key={k} className="bg-white">
-                        <td className="py-3 px-5 font-bold">{alertTypeLabel(k)}</td>
+                      <tr key={k} className="bg-white hover:bg-[#f5f5f5]">
+                        <td className="py-3 px-5 font-bold text-[#070707]">{alertTypeLabel(k)}</td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums">{v.cases}</td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums">{v.filed}</td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums">{v.true_suspicious}</td>
-                        <td className="py-3 px-5 text-right font-mono font-bold tabular-nums">
+                        <td className="py-3 px-5 text-right font-mono font-bold tabular-nums text-[#009bbe]">
                           {pct(v.correct / Math.max(1, v.cases))}
                         </td>
                       </tr>
@@ -467,9 +472,9 @@ export const EvaluationPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {Object.entries(m.fact_check.catch_rate_by_corruption).map(([k, v]) => (
-                <div key={k} className="p-4 rounded-2xl border-2 border-black bg-white shadow-brutal-sm">
-                  <div className="font-mono text-[10px] font-bold uppercase">{humanize(k)}</div>
-                  <div className="text-lg font-bold font-mono tabular-nums mt-1">{pct(v)}</div>
+                <div key={k} className="p-4 rounded-xl border border-[#15be74]/40 bg-[#15be74]/10">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#4d4d4d]">{humanize(k)}</div>
+                  <div className="text-lg font-bold font-mono tabular-nums mt-1 text-[#0d7a4a]">{pct(v)}</div>
                 </div>
               ))}
             </div>

@@ -114,15 +114,28 @@ export const TransactionExplorerPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
-        <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            MODULE A · LEDGER &amp; INGESTION
-          </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Transaction Explorer</h1>
-          <p className="font-mono text-xs mt-1">
-            {total.toLocaleString('en-IN')} TRANSACTIONS · CSV / JSON / EXCEL VALIDATION &amp; NORMALIZATION
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ['explorer', `Ledger (${total.toLocaleString('en-IN')})`],
+              ['ingest', 'Upload Dataset'],
+              ['batches', 'Batches'],
+            ] as const
+          ).map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setTab(k)}
+              className={`px-3.5 py-1.5 rounded-[6px] border font-mono text-xs font-bold uppercase transition-colors ${
+                tab === k
+                  ? 'bg-[#070707] text-white border-[#070707]'
+                  : 'bg-white text-[#4d4d4d] border-[#dedede] hover:border-[#009bbe] hover:text-[#070707]'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +143,7 @@ export const TransactionExplorerPage: React.FC = () => {
             type="button"
             onClick={handleConnectorSync}
             disabled={busy}
-            className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-[6px] bg-white border border-[#dedede] text-[#333333] hover:border-[#009bbe] hover:text-[#070707] font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 transition-colors"
           >
             <Plug className="h-3.5 w-3.5" />
             Sync Demo Feed
@@ -139,7 +152,7 @@ export const TransactionExplorerPage: React.FC = () => {
             type="button"
             onClick={loadTxns}
             disabled={loading}
-            className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-[6px] bg-[#009bbe] text-white hover:bg-[#007795] font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -148,56 +161,34 @@ export const TransactionExplorerPage: React.FC = () => {
       </div>
 
       {notice && (
-        <div className="px-5 py-3 rounded-2xl border-2 border-black bg-white shadow-brutal-sm font-mono text-xs">
+        <div className="px-4 py-2.5 rounded-lg border border-[#15be74]/40 bg-[#15be74]/10 text-[#0d7a4a] font-mono text-xs">
           <strong>[INGESTED]</strong> {notice}
         </div>
       )}
       {error && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs">
+        <div className="px-4 py-2.5 rounded-lg border border-[#ffccc4] bg-[#ffece8] text-[#ba2c2a] font-mono text-xs">
           <strong>[ERROR]</strong> {error}
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['explorer', `Ledger Explorer (${total})`],
-            ['ingest', 'Upload Dataset (CSV / JSON / XLSX)'],
-            ['batches', 'Ingestion History'],
-          ] as const
-        ).map(([k, lbl]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={`px-4 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase ${
-              tab === k ? 'bg-black text-white shadow-brutal-sm' : 'bg-white text-black hover:bg-black hover:text-white'
-            }`}
-          >
-            {lbl}
-          </button>
-        ))}
-      </div>
-
       {tab === 'explorer' && (
         <>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex-1 min-w-[220px] relative">
-              <Search className="h-4 w-4 text-black absolute left-4 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-[#898989] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search txn ID, account, UTR/reference, or institution…"
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs"
+                className="w-full pl-9 pr-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#009bbe]/30 focus:border-[#009bbe]"
               />
             </div>
             <select
               aria-label="Filter by transaction type"
               value={txnType}
               onChange={(e) => setTxnType(e.target.value)}
-              className="px-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs font-bold uppercase"
+              className="px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs font-bold uppercase text-[#333333]"
             >
               <option value="">All types</option>
               <option value="UPI">UPI</option>
@@ -211,58 +202,58 @@ export const TransactionExplorerPage: React.FC = () => {
               value={minAmount}
               onChange={(e) => setMinAmount(e.target.value)}
               placeholder="Min ₹"
-              className="w-32 px-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-xs"
+              className="w-32 px-3 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-xs"
             />
           </div>
 
           <div className="brutal-card overflow-hidden">
             {loading ? (
-              <div className="p-10 text-center font-mono text-xs">LOADING TRANSACTIONS…</div>
+              <div className="p-10 text-center font-mono text-xs text-[#898989]">LOADING TRANSACTIONS…</div>
             ) : txns.length === 0 ? (
-              <div className="p-10 text-center font-mono text-xs">NO TRANSACTIONS MATCH THESE FILTERS.</div>
+              <div className="p-10 text-center font-mono text-xs text-[#898989]">NO TRANSACTIONS MATCH THESE FILTERS.</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead>
-                    <tr className="border-b-2 border-black bg-black text-white font-mono uppercase text-[11px]">
+                    <tr className="u21-dark-surface text-white font-mono uppercase text-[10px]">
                       <th className="py-3 px-4 font-bold">Txn ID</th>
                       <th className="py-3 px-4 font-bold">Sender → Receiver</th>
                       <th className="py-3 px-4 font-bold text-right">Amount (INR)</th>
                       <th className="py-3 px-4 font-bold">Type</th>
                       <th className="py-3 px-4 font-bold">Institution / Ref</th>
                       <th className="py-3 px-4 font-bold">Time</th>
-                      <th className="py-3 px-4 text-right font-bold">Trace</th>
+                      <th className="py-3 px-4 text-right font-bold">Entity</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y-2 divide-black">
+                  <tbody className="divide-y divide-[#ebebeb]">
                     {txns.map((t) => (
-                      <tr key={t.txn_id} className="bg-white hover:bg-black/5">
-                        <td className="py-3 px-4 font-mono font-bold whitespace-nowrap">{t.txn_id}</td>
-                        <td className="py-3 px-4 font-mono whitespace-nowrap">
-                          {t.sender_account_id} → {t.receiver_account_id}
+                      <tr key={t.txn_id} className="bg-white hover:bg-[#f5f5f5] transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-[#070707] whitespace-nowrap">{t.txn_id}</td>
+                        <td className="py-3 px-4 font-mono whitespace-nowrap text-[#333333]">
+                          {t.sender_account_id} <span className="text-[#009bbe] font-bold">→</span> {t.receiver_account_id}
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold tabular-nums text-right whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono font-bold tabular-nums text-right whitespace-nowrap text-[#070707]">
                           ₹{Number(t.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="px-2.5 py-0.5 rounded-full border border-black font-mono text-[10px] font-bold uppercase">
+                          <span className="px-2 py-0.5 rounded-[5px] border border-[#b1f8ff] bg-[#f0fbfe] text-[#005870] font-mono text-[10px] font-bold uppercase">
                             {t.txn_type}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-xs">
-                          <div className="font-medium">{t.source_institution}</div>
-                          {t.payment_reference && <div className="font-mono text-[10px]">{t.payment_reference}</div>}
+                          <div className="font-medium text-[#070707]">{t.source_institution}</div>
+                          {t.payment_reference && <div className="font-mono text-[10px] text-[#898989]">{t.payment_reference}</div>}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono text-[11px] text-[#696969] whitespace-nowrap">
                           {formatDateTime(t.timestamp)}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => navigate(`/fund-flow?txn=${encodeURIComponent(t.txn_id)}`)}
-                            className="px-3 py-1 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1"
+                            onClick={() => navigate(`/entities/${encodeURIComponent(t.sender_account_id)}`)}
+                            className="px-2.5 py-1 rounded-[5px] border border-[#dedede] bg-white hover:border-[#009bbe] hover:text-[#009bbe] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 transition-colors"
                           >
-                            Trace <ArrowRight className="h-3 w-3" />
+                            Inspect <ArrowRight className="h-3 w-3" />
                           </button>
                         </td>
                       </tr>
