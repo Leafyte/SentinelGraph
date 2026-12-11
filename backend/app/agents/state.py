@@ -37,3 +37,7 @@ class InvestigationState(TypedDict):
     agent_trail: List[Dict[str, Any]]
     llm_calls: List[Dict[str, Any]]
     audit_logs: List[Dict[str, Any]]
+
+    # Optional ablation evaluation flags
+    rules_only_mode: bool
+    no_llm_mode: bool

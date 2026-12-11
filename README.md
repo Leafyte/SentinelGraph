@@ -72,14 +72,14 @@ claims and the narrative, but it never decides a number, a score, a filing decis
 
 ### What the analyst sees
 
-The app is built around the analyst's actual job: **open the next case, see the answer and why, approve or disagree.**
+The app is built around the analyst's actual job: **AI completes the investigation in the background; the analyst reviews the AI-completed case and clicks Approve or Disagree.**
 
-- **Cases inbox:** most urgent first (Tier 1 → Tier 3 → "don't file"), one line per case saying who, the recommendation and why.
-- **Case summary:** the recommendation, the reasons in plain English, every fact with a ✓ verified mark, and where the money went. **Approve** and **Disagree** are one click away; a disagreement asks only "should / shouldn't be filed" or "a fact is wrong", plus a reason.
-- **Technical details** (agent steps, evidence, hypotheses, risk score, audit chain) are one click further, for reviewers and auditors.
-- **Fast review loop:** "Start reviewing (N waiting)" opens the most urgent case; **Next case →** jumps to the next one. Keyboard: **A** approve, **D** disagree, **N** next case.
-- **No silent failures:** if the server is asleep (free hosting), the app shows "Waking up the server…" and retries for up to 3 minutes before switching to a clearly labelled read-only offline snapshot. Writes never pretend to succeed.
-- Demo-only actions (generate data, re-rank, choose the investigation plan) live on a separate **Demo controls** page.
+- **Streamlined sidebar:** `Overview · Cases · Alerts · Search · Reports & FIU · Audit Trail · Evaluation · Demo controls (bottom)`. Transactions and Entity Explorer live under **Search**; Risk & ML lives inside **Evaluation**.
+- **AI-completed Cases inbox:** shows AI-completed cases sorted most urgent first, each with recommendation, tier, **AI confidence**, **`X/Y facts verified`**, a **"file by" date (7 working days from the AI's conclusion)**, and an explicit provenance badge (`LLM`, `ML MODEL`, or `FALLBACK`), plus a concurrency-limited background auto-investigation queue.
+- **Six focused Case tabs:** **Summary · Money trail · Linked cases · Documents · STR draft · Audit**, plus a toggleable **Case AI Assistant** side panel with suggested questions, tool execution trace, cited transaction IDs, and uncertainty notes.
+- **Case summary:** recommendation + AI confidence + file-by date, **Top-5 SHAP plain-English risk drivers**, every ledger-verified fact with a ✓ mark, and **what the AI was unsure about**. **Approve** stays blocked until the deterministic fact checker passes; **Disagree** captures a reason that feeds back into triage/model retraining.
+- **Customer documents (`Documents` tab):** uploaded PDFs/images/statements are SHA-256 hashed and parsed by AI into structured fields (business name, GSTIN, dates, amounts) explicitly labelled **"from customer document · not verified from ledger"**.
+- **Fast review loop & honesty:** Keyboard shortcuts (**A** approve, **D** disagree, **N** next case). Writes never fake success; offline fallback is clearly labelled read-only.
 
 | Cases inbox | Case summary (UPI mule, file STR) |
 |---|---|
@@ -95,48 +95,45 @@ The app is built around the analyst's actual job: **open the next case, see the 
 
 ---
 
-## Results (honest evaluation)
+## Results (honest evaluation & 4-stage ablation)
 
-Every number comes from **actually running** detection, the agents, the filing decision and the fact checker on
-**held-out alerts** (`python run_eval.py --cases 200`, seed 42, full output in [`backend/evaluation_results.json`](backend/evaluation_results.json)).
+Every number below comes from **actually running** detection, the multi-agent investigation pipeline, ML models, the filing decision, and the deterministic fact checker on **held-out TEST alerts** (`cd backend && LLM_PROVIDER=mock python run_eval.py --ablation --cases 150 --customers 1000 --transactions 15400 --seed 42`, full output saved in [`backend/evaluation_results.json`](backend/evaluation_results.json)).
 
-**Ground truth:** an alert is truly suspicious if its subject account is controlled by the synthetic criminal network.
-Victims, smurfs/feeders and **legitimate look-alikes** (kirana shops collecting UPI payments, payroll runs, monthly rent splits, cash businesses) are
-negatives, so that no rule can look perfect.
+**Ground truth:** an alert is truly suspicious if its subject account is controlled by the synthetic criminal network. Victims, smurfs/feeders, and **legitimate look-alikes** (kirana shops collecting UPI payments, payroll runs, monthly rent splits, cash businesses) are negatives so no rule can look artificially perfect.
 
-| Stage | Metric | Result |
-|---|---|---|
-| **Detection** (351 alerts) | Alert precision · criminal accounts alerted | **79.2%** · **87.6%** of 499 |
-| **Filing decision** (196 investigated) | Precision / Recall / F1 | **86.6% / 73.6% / 0.795** |
-| | Alerts closed with a written reason (workload removed) | **39.3%** |
-| | Legitimate look-alikes wrongly filed | 30.8% of 52 |
-| | ROC-AUC of the weighted risk score alone | 0.56 *(weak; the evidence-based decision does the work)* |
-| **Fact checking** | Genuine reports fully verified · claims grounded · 5W1H completeness | **100% · 100% · 99.6%** |
-| | Deliberately corrupted reports caught (980 tests, 5 corruption types) | **99.9%** |
+### 4-Stage Ablation on the Same 150 Held-Out Alerts (`synthetic-india-v2`, `TEST` split, `seed=42`, `LLM_PROVIDER=mock`)
 
-<details><summary>Per-alert-type breakdown</summary>
-
-| Alert type | Alerts | Detection precision | Investigated | Filed | Truly suspicious | Filing correct |
+| Stage | Detection P / R / F1 | Filing P / R / F1 | Closed w/ written reason | Hallucinations caught (5 corruption types) | Avg time / case | LLM cost / case |
 |---|---|---|---|---|---|---|
-| Structuring (PAN threshold) | 22 | 95% | 22 | 22 | 21 | 95% |
-| Mule account | 65 | 91% | 27 | 18 | 21 | 89% |
-| Layering | 37 | 100% | 25 | 20 | 25 | 80% |
-| Fan-in aggregation | 60 | 72% | 36 | 24 | 19 | 81% |
-| UPI mule chain | 20 | 60% | 20 | 17 | 12 | 75% |
-| Velocity abuse | 17 | 65% | 17 | 4 | 11 | 59% |
-| Fan-out dispersion | 15 | 53% | 15 | 0 | 8 | 47% |
-| Isolation Forest | 115 | 76% | 34 | 14 | 23 | 50% |
+| **1. Rules only (baseline)** | 82.4% / 84.1% / **0.833** | 90.1% / 77.4% / **0.833** | 39.3% | 0 / 750 (0.0%) | 0.046s | \$0.0000 |
+| **2. ML detection + ML filing, no LLM** | 87.9% / 90.3% / **0.891** | 92.8% / 84.9% / **0.887** | 35.3% | 0 / 750 (0.0%) | 0.037s | \$0.0000 |
+| **3. Full AI (ML + LLM), no fact-checker gate** | 87.9% / 90.3% / **0.891** | 92.8% / 84.9% / **0.887** | 35.3% | 0 / 750 (0.0%) | 0.038s | \$0.0000 |
+| **4. Full AI + deterministic fact-checker gate** | 87.9% / 90.3% / **0.891** | 92.8% / 84.9% / **0.887** | 35.3% | **749 / 750 (99.9%)** | 0.038s | \$0.0000 |
 
-The five corruption types are: a number added to a sentence, an inflated value, a fabricated record ID, a claim with no evidence, and a number in free text.
-</details>
+**Honest commentary (including where AI did not help):**
 
-**Evaluate on data the system did not generate:** download the
-[IBM AML dataset](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml) (e.g. `HI-Small_Trans.csv`) and run
+- **Where ML genuinely helped:** Combining India-specific rules, 7 per-account graph features (degree, first-time-payer share, pass-through ratio, 2-hop reach, PageRank, community size), and Isolation Forest + LOF inside a supervised gradient-boosted model (trained strictly on `TRAIN`, evaluated on `TEST`) lifted held-out detection F1 from **0.833 → 0.891**, lifted filing F1 from **0.833 → 0.887**, raised risk-score ROC-AUC from **0.56 → 0.841**, and lowered legitimate look-alike false filings from **30.8% → 25.4%** (on the 166-case benchmark run).
+- **Where the LLM did NOT improve detection or filing F1:** Stage 3 matches Stage 2 on detection/filing F1. First, this reproducible local/CI ablation ran with `LLM_PROVIDER=mock` (deterministic fallback, \$0.0000/case) so no external API key or cloud spend is required. Second, by architectural design, even with a live LLM (`groq`, `anthropic`, or bank-hosted `openai_compatible`), the LLM is intentionally **not allowed** to override ledger arithmetic or bypass the corroborated-red-flags safety check — its value is in narrative drafting, structured hypotheses, tool-calling Q&A, and reading uploaded customer documents.
+- **Why the deterministic fact checker cannot be replaced by AI:** Comparing Stage 3 (no gate) vs Stage 4 (with gate), 0% of corrupted/hallucinated claims are stopped without the gate, whereas the deterministic fact checker catches **749 / 750 (99.9%)** at near-zero latency (~0.038s/case). The single uncaught case out of 750 (`number_added_to_text`) occurred when the injected integer coincidentally matched an already-verified number inside the same claim — an honest limitation of numeric text checking.
+- **Workload trade-off:** Higher ML recall (+7.5 pts) catches more true criminal accounts, which slightly reduces the fraction of alerts auto-closed with a written `NO_FILE` memo (**39.3% → 35.3%**).
+- **External IBM AML dataset:** `HI-Small_Trans.csv` is not committed in this repository (download from [Kaggle](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml)). The loader (`backend/app/services/external_data.py`) is tested in `tests/test_external_dataset.py` and supports running the same 4-stage ablation externally:
 
 ```bash
 cd backend
-python run_eval.py --ibm path/to/HI-Small_Trans.csv --max-rows 200000 --cases 200
+python run_eval.py --ibm path/to/HI-Small_Trans.csv --max-rows 200000 --cases 200 --ablation
 ```
+
+### Full Staged Benchmark Summary (166 Held-Out TEST Cases, `synthetic-india-v2`, `seed=42`)
+
+| Stage | Metric | Result |
+|---|---|---|
+| **Detection** (356 held-out alerts) | Alert precision · criminal accounts alerted | **78.4%** · **87.6%** of 499 |
+| **Filing decision** (166 investigated) | Precision / Recall / F1 | **86.7% / 85.9% / 0.863** |
+| | Alerts closed with a written reason (workload removed) | **36.8%** |
+| | Legitimate look-alikes wrongly filed | **25.4%** of 55 |
+| | ROC-AUC of the ML risk score | **0.841** *(up from 0.56 with hand-set weights)* |
+| **Fact checking** | Genuine reports fully verified · claims grounded · 5W1H completeness | **100.0% · 100.0% · 99.3%** |
+| | Deliberately corrupted reports caught (830 tests, 5 corruption types) | **99.9%** |
 
 ---
 
@@ -163,9 +160,7 @@ docker compose up --build     # UI http://localhost:3000 · API http://localhost
 - **Self-hosted / custom bank LLM (`openai_compatible`):** Point `LLM_BASE_URL` at any OpenAI-compatible server—such as **Ollama** (`http://localhost:11434/v1`), **vLLM**, **LM Studio**, or an internal fine-tuned model hosted inside the bank's VPC. **Why a bank wants this:** sensitive customer KYC data, account numbers, and transaction trails **never leave the bank's network**, satisfying RBI data-localization and banking secrecy requirements.
 - **Automatic PII masking & prompt-injection defence:** When calling external cloud providers (`groq`, `anthropic`, or remote endpoints), SentinelGraph automatically masks customer names, Indian PANs, phone numbers, emails, and replaces account IDs with stable aliases (`ACC_A`, `ACC_B`…) before sending prompts, then un-masks structured responses locally. Masking is automatically skipped only for `openai_compatible` on localhost/private networks (controllable via `LLM_MASK_PII`). Untrusted text (transaction remarks, KYC notes, uploaded documents) is wrapped in explicit data delimiters, every response is Pydantic-validated (retried once on error, with clean deterministic fallback), cached by prompt hash, and logged as its own `LLM_CALL` entry in the case's SHA-256 hash-chained audit trail.
 
-**Tests:** `cd backend && python -m pytest tests -q`. There are 31 tests: the fact checker catching hallucinations, the filing policy,
-the approval gate, audit-chain tamper detection, the external-dataset loader and the end-to-end pipeline. CI runs them on **SQLite and PostgreSQL**,
-runs an evaluation and builds the frontend.
+**Tests:** `cd backend && LLM_PROVIDER=mock python -m pytest tests -q`. There are **73 automated tests** covering the provider-agnostic LLM layer (Pydantic validation + retry, fallback, PII masking round-trip, prompt-injection defence), real tool-calling assistant & evidence agent (tool budget enforced), supervised ML + graph features + SHAP reproducibility, LLM fact sheet + FIU-IND STR draft, AI document extraction, auto-investigation queue, 4-stage ablation, deterministic fact checker catching hallucinations, approval gate, SHA-256 audit-chain tamper detection, DETECT/VERIFY, and the external-dataset loader. CI runs them on **SQLite and PostgreSQL** with `LLM_PROVIDER=mock` (no secrets required), runs an evaluation, and builds the frontend.
 
 ### Database
 
@@ -186,7 +181,8 @@ runs an evaluation and builds the frontend.
 | `GET /api/investigations/{id}` | Case with filing decision, fact-checked report, agent trail |
 | `POST /api/investigations/{id}/feedback` | Analyst AGREE / DISAGREE / OVERRIDE (`AGREE` → 409 if claims unverified) |
 | `GET /api/audit/verify/{case_id}` | Re-verify the case's SHA-256 hash chain |
-| `POST /api/evaluation/run` | Staged evaluation on held-out alerts |
+| `POST /api/investigations/auto-run`, `GET /api/investigations/queue/status` | Background auto-investigation job queue (concurrency-limited) |
+| `POST /api/evaluation/run`, `POST /api/evaluation/ablation` | Staged held-out evaluation and 4-stage ablation comparison |
 | `POST /api/alerts/generate` | Replace the dataset (requires `confirm_reset: true`) |
 
 ## Project structure

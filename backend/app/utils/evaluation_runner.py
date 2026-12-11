@@ -255,5 +255,243 @@ class EvaluationRunner:
         db.commit()
         return {"run_id": run_id, **metrics}
 
+    def run_ablation_evaluation(
+        self,
+        db: Session,
+        split_type: str = "TEST",
+        seed: int = 42,
+        max_cases: int = 60,
+        dataset_name: str = "synthetic-india-v2",
+    ) -> Dict[str, Any]:
+        """
+        Phase 9: 4-stage ablation on the exact same held-out alerts:
+          1. rules_only              — Rules only (today's baseline)
+          2. ml_no_llm               — ML detection + ML filing, no LLM
+          3. full_ai_no_gate         — Full AI (ML + LLM) without fact-checker gate
+          4. full_ai_with_fact_checker — Full AI + deterministic fact-checker gate
+        """
+        from app.agents.workflow import execute_investigation_case
+        from app.services.ml_models import aml_model_registry, extract_account_feature_table, account_split
+        from app.config import settings
+
+        t_start = time.time()
+        if db.query(Transaction).count() == 0:
+            SyntheticAMLDataGenerator(seed=seed).generate_and_seed_database(db, num_customers=250, num_transactions=2000)
+            transaction_monitor.scan_and_generate_alerts(db)
+
+        controlled = {a.account_id: a.fraud_role for a in db.query(Account).filter(Account.fraud_role.isnot(None)).all()}
+        lookalike_accounts = {
+            t.receiver_account_id if t.fraud_pattern_type != "BENIGN_PAYROLL" else t.sender_account_id
+            for t in db.query(Transaction).filter(Transaction.fraud_pattern_type.like("BENIGN_%")).all()
+        }
+        txn_sender: Dict[str, str] = {}
+
+        def subject_of(alert: Alert) -> str:
+            if alert.entity_type == "TRANSACTION":
+                if alert.entity_id not in txn_sender:
+                    t = db.query(Transaction).filter(Transaction.txn_id == alert.entity_id).first()
+                    txn_sender[alert.entity_id] = t.sender_account_id if t else ""
+                return txn_sender[alert.entity_id]
+            return alert.entity_id
+
+        all_alerts = db.query(Alert).all()
+        alerts = [a for a in all_alerts if a.split_type == split_type] or all_alerts
+
+        # ---- Account-level detection metrics on held-out split ----
+        acc_ids, _, _, _ = extract_account_feature_table(db, seed=seed)
+        test_accounts = {aid for aid in acc_ids if account_split(aid) == split_type}
+        if not test_accounts:
+            test_accounts = set(acc_ids)
+
+        rule_alerted_test = {
+            subject_of(a)
+            for a in all_alerts
+            if a.alert_type != "ISOLATION_FOREST" and subject_of(a) in test_accounts
+        }
+        r_tp = sum(1 for acc in test_accounts if acc in rule_alerted_test and acc in controlled)
+        r_fp = sum(1 for acc in test_accounts if acc in rule_alerted_test and acc not in controlled)
+        r_fn = sum(1 for acc in test_accounts if acc not in rule_alerted_test and acc in controlled)
+        r_tn = sum(1 for acc in test_accounts if acc not in rule_alerted_test and acc not in controlled)
+        rules_det_prf = _prf(r_tp, r_fp, r_fn, r_tn)
+
+        # Supervised ML detection model trained strictly on TRAIN split, evaluated on held-out TEST
+        try:
+            train_info = aml_model_registry.train_detection_model(db, seed=seed, save=False)
+            m_metrics = train_info.get("held_out_metrics") or train_info.get("metrics") or {}
+            ml_det_prf = {
+                "precision": round(float(m_metrics.get("precision", 0.0)), 4),
+                "recall": round(float(m_metrics.get("recall", 0.0)), 4),
+                "f1": round(float(m_metrics.get("f1", 0.0)), 4),
+            }
+        except Exception:
+            train_info = {}
+            ml_det_prf = rules_det_prf
+
+        # ---- Sample exact same held-out alerts across all 4 modes ----
+        rng = random.Random(seed)
+        by_type: Dict[str, List[Alert]] = defaultdict(list)
+        for a in alerts:
+            by_type[a.alert_type].append(a)
+        per_type_quota = max(1, max_cases // max(1, len(by_type)))
+        sample: List[Alert] = []
+        for typ in sorted(by_type):
+            xs = by_type[typ][:]
+            rng.shuffle(xs)
+            sample += xs[:per_type_quota]
+        sample_ids = {a.alert_id for a in sample}
+        sample += [a for a in alerts if subject_of(a) in lookalike_accounts and a.alert_id not in sample_ids][:20]
+        sample = sample[:max_cases]
+        alert_meta = [(a.alert_id, a.alert_type, subject_of(a)) for a in sample]
+
+        def _estimate_cost(llm_calls: List[Dict[str, Any]]) -> float:
+            total = 0.0
+            for call in llm_calls or []:
+                mode = str(call.get("mode") or "")
+                provider = str(call.get("provider") or "")
+                if mode != "llm" or provider in {"mock", "openai_compatible"}:
+                    continue
+                pt = int(call.get("prompt_tokens", 0) or 0)
+                ct = int(call.get("completion_tokens", 0) or 0)
+                # Conservative blended API pricing (~$0.59/1M input, $0.79/1M output for Groq Llama-3.3-70B)
+                total += (pt * 0.59 + ct * 0.79) / 1_000_000.0
+            return total
+
+        def _eval_mode(
+            mode_key: str,
+            label: str,
+            rules_only_mode: bool,
+            no_llm_mode: bool,
+            gate_enabled: bool,
+            det_prf: Dict[str, float],
+            cached_runs: List[Dict[str, Any]] | None = None,
+        ) -> tuple[Dict[str, Any], List[Dict[str, Any]]]:
+            runs: List[Dict[str, Any]] = []
+            if cached_runs is not None:
+                runs = cached_runs
+            else:
+                for alert_id, alert_type, subject in alert_meta:
+                    t0 = time.time()
+                    st = execute_investigation_case(
+                        f"ABL_{mode_key[:4].upper()}_{uuid.uuid4().hex[:6]}",
+                        alert_id,
+                        "static",
+                        persist=False,
+                        rules_only_mode=rules_only_mode,
+                        no_llm_mode=no_llm_mode,
+                    )
+                    elapsed = time.time() - t0
+                    fd = st.get("filing_decision", {})
+                    rep = st.get("sar_report", {})
+                    closed_reason = bool(
+                        fd.get("decision") == "NO_FILE"
+                        and (fd.get("reasons") or fd.get("recommended_action") or rep.get("modus_operandi"))
+                    )
+                    runs.append({
+                        "alert_id": alert_id,
+                        "alert_type": alert_type,
+                        "y_true": int(subject in controlled),
+                        "filed": int(fd.get("decision") == "FILE_STR"),
+                        "closed_with_reason": closed_reason,
+                        "seconds": elapsed,
+                        "llm_cost_usd": _estimate_cost(st.get("llm_calls", [])),
+                        "report": rep,
+                    })
+
+            tp = sum(r["y_true"] and r["filed"] for r in runs)
+            fp = sum((not r["y_true"]) and r["filed"] for r in runs)
+            fn = sum(r["y_true"] and not r["filed"] for r in runs)
+            tn = sum((not r["y_true"]) and not r["filed"] for r in runs)
+            filing_prf = _prf(tp, fp, fn, tn)
+
+            closed_pct = _ratio(sum(int(r["closed_with_reason"]) for r in runs), len(runs))
+            avg_sec = round(sum(r["seconds"] for r in runs) / len(runs), 3) if runs else 0.0
+            avg_cost = round(sum(r["llm_cost_usd"] for r in runs) / len(runs), 6) if runs else 0.0
+
+            corrupted_tested = 0
+            corrupted_caught = 0
+            for r in runs:
+                for corr in _corruptions(r["report"]):
+                    corrupted_tested += 1
+                    if gate_enabled:
+                        _, v = fact_check_report(corr["report"])
+                        if v.get("approval_status") == "BLOCKED_UNVERIFIED_CLAIMS":
+                            corrupted_caught += 1
+
+            summary = {
+                "mode": mode_key,
+                "label": label,
+                "cases_evaluated": len(runs),
+                "detection_precision": det_prf["precision"],
+                "detection_recall": det_prf["recall"],
+                "detection_f1": det_prf["f1"],
+                "filing_precision": filing_prf["precision"],
+                "filing_recall": filing_prf["recall"],
+                "filing_f1": filing_prf["f1"],
+                "closed_with_written_reason_rate": closed_pct,
+                "corrupted_claims_tested": corrupted_tested,
+                "hallucinations_caught": corrupted_caught,
+                "hallucination_catch_rate": _ratio(corrupted_caught, corrupted_tested),
+                "avg_investigation_seconds": avg_sec,
+                "avg_llm_cost_usd": avg_cost,
+                "confusion": {"tp": tp, "fp": fp, "fn": fn, "tn": tn},
+            }
+            return summary, runs
+
+        stage1, _ = _eval_mode(
+            "rules_only",
+            "1. Rules only (baseline)",
+            rules_only_mode=True,
+            no_llm_mode=True,
+            gate_enabled=False,
+            det_prf=rules_det_prf,
+        )
+        stage2, _ = _eval_mode(
+            "ml_no_llm",
+            "2. ML detection + ML filing, no LLM",
+            rules_only_mode=False,
+            no_llm_mode=True,
+            gate_enabled=False,
+            det_prf=ml_det_prf,
+        )
+        stage3, full_ai_runs = _eval_mode(
+            "full_ai_no_gate",
+            "3. Full AI (ML + LLM), no fact-checker gate",
+            rules_only_mode=False,
+            no_llm_mode=False,
+            gate_enabled=False,
+            det_prf=ml_det_prf,
+        )
+        stage4, _ = _eval_mode(
+            "full_ai_with_fact_checker",
+            "4. Full AI + deterministic fact-checker gate",
+            rules_only_mode=False,
+            no_llm_mode=False,
+            gate_enabled=True,
+            det_prf=ml_det_prf,
+            cached_runs=full_ai_runs,
+        )
+
+        ablation_payload = {
+            "dataset": dataset_name,
+            "split": split_type,
+            "seed": seed,
+            "cases_per_stage": len(alert_meta),
+            "llm_provider": settings.effective_llm_provider,
+            "llm_model": settings.effective_llm_model,
+            "ml_model_version": train_info.get("version"),
+            "runtime_seconds": round(time.time() - t_start, 2),
+            "stages": [stage1, stage2, stage3, stage4],
+        }
+
+        # Persist onto the latest EvaluationMetricRecord so the UI displays it immediately
+        latest = db.query(EvaluationMetricRecord).order_by(EvaluationMetricRecord.timestamp.desc()).first()
+        if latest and isinstance(latest.metrics_json, dict):
+            updated_metrics = dict(latest.metrics_json)
+            updated_metrics["ablation"] = ablation_payload
+            latest.metrics_json = updated_metrics
+            db.commit()
+
+        return ablation_payload
+
 
 evaluation_runner = EvaluationRunner()

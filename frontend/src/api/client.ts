@@ -220,6 +220,8 @@ export const apiClient = {
   getEvaluationHistory: () => read(() => api.get<EvaluationMetric[]>('/evaluation/history'), (snap) => [snap.evaluation as EvaluationMetric]),
   triggerEvaluation: (splitType = 'TEST', seed = 42, maxCases = 120) =>
     write(() => api.post<EvaluationMetric>('/evaluation/run', { split_type: splitType, seed, max_cases: maxCases }, { timeout: 300000 })),
+  triggerAblation: (splitType = 'TEST', seed = 42, maxCases = 60) =>
+    write(() => api.post<any>('/evaluation/ablation', {}, { params: { split_type: splitType, seed, max_cases: maxCases }, timeout: 300000 })),
 
   // Module A: Transactions & Ingestion
   getTransactions: (params?: {

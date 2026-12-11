@@ -31,6 +31,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--db", default=os.path.join(HERE, "eval.db"), help="SQLite file used for the run")
     ap.add_argument("--out", default=os.path.join(HERE, "evaluation_results.json"))
+    ap.add_argument("--ablation", action="store_true", help="Also run the 4-stage ablation on the same held-out alerts")
     args = ap.parse_args()
 
     if not os.environ.get("DATABASE_URL"):
@@ -60,6 +61,11 @@ def main() -> None:
         print(f"[*] Monitoring raised {len(alerts)} alerts in {time.time() - t0:.0f}s; investigating up to {args.cases}...")
         res = evaluation_runner.run_benchmark_evaluation(
             db, split_type="TEST", seed=args.seed, max_cases=args.cases, dataset_name=dataset)
+        if args.ablation:
+            print(f"[*] Running 4-stage ablation on up to {args.cases} held-out alerts...")
+            res["ablation"] = evaluation_runner.run_ablation_evaluation(
+                db, split_type="TEST", seed=args.seed, max_cases=args.cases, dataset_name=dataset
+            )
     finally:
         db.close()
 
@@ -85,6 +91,21 @@ def main() -> None:
     print(f"              corrupted reports caught={c['corruption_catch_rate']:.1%} of {c['corrupted_reports_tested']}  "
           f"{c['catch_rate_by_corruption']}")
     print("=" * 64)
+    if res.get("ablation"):
+        abl = res["ablation"]
+        print(f"\n  4-Stage Ablation ({abl['dataset']} · {abl['split']} · {abl['cases_per_stage']} alerts · LLM={abl['llm_provider']})")
+        print("  | Stage | Det P/R/F1 | Filing P/R/F1 | Closed w/ memo | Hallucinations caught | Avg s/case | LLM $/case |")
+        print("  |---|---|---|---|---|---|---|")
+        for s in abl["stages"]:
+            print(
+                f"  | {s['label']} | "
+                f"{s['detection_precision']:.1%}/{s['detection_recall']:.1%}/{s['detection_f1']:.3f} | "
+                f"{s['filing_precision']:.1%}/{s['filing_recall']:.1%}/{s['filing_f1']:.3f} | "
+                f"{s['closed_with_written_reason_rate']:.1%} | "
+                f"{s['hallucinations_caught']}/{s['corrupted_claims_tested']} ({s['hallucination_catch_rate']:.1%}) | "
+                f"{s['avg_investigation_seconds']:.3f}s | "
+                f"${s['avg_llm_cost_usd']:.4f} |"
+            )
     print(f"[+] {res['runtime_seconds']}s — results saved to {args.out}")
 
 

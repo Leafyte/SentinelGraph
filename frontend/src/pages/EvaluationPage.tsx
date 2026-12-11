@@ -32,6 +32,8 @@ export const EvaluationPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  const [runningAblation, setRunningAblation] = useState(false);
+  const [ablation, setAblation] = useState<any | null>(null);
   const [offline, setOffline] = useState(isOffline());
 
   useEffect(() => subscribeOffline(setOffline), []);
@@ -43,6 +45,9 @@ export const EvaluationPage: React.FC = () => {
       const [latest, runs] = await Promise.all([apiClient.getLatestEvaluation(), apiClient.getEvaluationHistory()]);
       setEv(latest);
       setHistory(runs);
+      if (latest?.metrics_json?.ablation) {
+        setAblation(latest.metrics_json.ablation);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -68,7 +73,21 @@ export const EvaluationPage: React.FC = () => {
     }
   };
 
+  const runAblation = async () => {
+    setRunningAblation(true);
+    setError(null);
+    try {
+      const res = await apiClient.triggerAblation('TEST', 42, 60);
+      setAblation(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunningAblation(false);
+    }
+  };
+
   const m = ev?.metrics_json;
+  const activeAblation = ablation || m?.ablation;
 
   return (
     <div className="space-y-7">
@@ -82,16 +101,28 @@ export const EvaluationPage: React.FC = () => {
             MEASURED END-TO-END ON HELD-OUT ALERTS ACROSS DETECTION, FILING, AND CORRUPTION TESTS
           </p>
         </div>
-        <button
-          type="button"
-          onClick={run}
-          disabled={running || offline}
-          title={offline ? 'Unavailable in offline snapshot mode' : 'Run held-out evaluation'}
-          className="px-5 py-2.5 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <Play className="h-3.5 w-3.5 fill-current" />
-          {running ? 'Running on 120 alerts…' : 'Run evaluation (120)'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={runAblation}
+            disabled={runningAblation || offline}
+            title={offline ? 'Unavailable in offline snapshot mode' : 'Run 4-stage ablation on held-out alerts'}
+            className="px-4 py-2.5 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white disabled:opacity-40 inline-flex items-center gap-1.5"
+          >
+            <Play className="h-3.5 w-3.5" />
+            {runningAblation ? 'Running 4-stage ablation…' : 'Run 4-stage ablation (60)'}
+          </button>
+          <button
+            type="button"
+            onClick={run}
+            disabled={running || offline}
+            title={offline ? 'Unavailable in offline snapshot mode' : 'Run held-out evaluation'}
+            className="px-5 py-2.5 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            {running ? 'Running on 120 alerts…' : 'Run evaluation (120)'}
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="tablist">
@@ -153,6 +184,57 @@ export const EvaluationPage: React.FC = () => {
             <div><h2 className="font-display font-bold uppercase">Reading these results</h2><p className="text-xs mt-1">Precision answers “of the cases flagged, how many were correct?” Recall answers “of the suspicious cases, how many were caught?” A false positive is a benign case flagged; a false negative is a suspicious case missed. Results describe the selected held-out dataset, not live performance guarantees.</p></div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs"><div className="rounded-xl border-2 border-black p-3"><b>True positives</b><div>{m?.filing.confusion.true_positives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>False positives</b><div>{m?.filing.confusion.false_positives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>False negatives</b><div>{m?.filing.confusion.false_negatives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>True negatives</b><div>{m?.filing.confusion.true_negatives}</div></div></div>
           </section>
+
+          {/* 4-Stage Ablation Comparison Table */}
+          {activeAblation && activeAblation.stages?.length > 0 && (
+            <section className="brutal-card overflow-hidden">
+              <div className="px-5 py-3.5 bg-black text-white flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-sm font-bold uppercase">
+                    4-Stage Ablation on Identical Held-Out Alerts
+                  </h2>
+                  <p className="font-mono text-[10px] opacity-85">
+                    {activeAblation.dataset} · {activeAblation.split} · {activeAblation.cases_per_stage} alerts/stage ·
+                    LLM={activeAblation.llm_provider} ({activeAblation.runtime_seconds}s)
+                  </p>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead>
+                    <tr className="border-b-2 border-black font-mono text-[10px] uppercase">
+                      <th className="p-3">Configuration</th>
+                      <th className="p-3 text-right">Detection P / R / F1</th>
+                      <th className="p-3 text-right">Filing P / R / F1</th>
+                      <th className="p-3 text-right">Closed w/ memo</th>
+                      <th className="p-3 text-right">Hallucinations caught</th>
+                      <th className="p-3 text-right">Avg time</th>
+                      <th className="p-3 text-right">LLM cost / case</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y-2 divide-black font-mono">
+                    {activeAblation.stages.map((s: any) => (
+                      <tr key={s.mode}>
+                        <td className="p-3 font-sans font-bold">{s.label}</td>
+                        <td className="p-3 text-right tabular-nums">
+                          {pct(s.detection_precision)} / {pct(s.detection_recall)} / {s.detection_f1.toFixed(3)}
+                        </td>
+                        <td className="p-3 text-right tabular-nums">
+                          {pct(s.filing_precision)} / {pct(s.filing_recall)} / {s.filing_f1.toFixed(3)}
+                        </td>
+                        <td className="p-3 text-right tabular-nums">{pct(s.closed_with_written_reason_rate)}</td>
+                        <td className="p-3 text-right tabular-nums">
+                          {s.hallucinations_caught}/{s.corrupted_claims_tested} ({pct(s.hallucination_catch_rate)})
+                        </td>
+                        <td className="p-3 text-right tabular-nums">{s.avg_investigation_seconds.toFixed(3)}s</td>
+                        <td className="p-3 text-right tabular-nums">${s.avg_llm_cost_usd.toFixed(4)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
           {history.length > 0 && <section className="brutal-card overflow-hidden"><div className="px-5 py-3 bg-black text-white"><h2 className="font-display font-bold uppercase">Evaluation history</h2><p className="font-mono text-[10px]">Compare held-out runs; changing dataset or split can change the results.</p></div><div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left font-mono uppercase border-b-2 border-black"><th className="p-3">Run</th><th className="p-3">Dataset · split</th><th className="p-3 text-right">Precision</th><th className="p-3 text-right">Recall</th><th className="p-3 text-right">F1</th><th className="p-3 text-right">FP / FN</th></tr></thead><tbody className="divide-y-2 divide-black">{history.map((run) => <tr key={run.run_id}><td className="p-3"><span className="font-mono font-bold">{run.run_id}</span><span className="block text-[10px]">{new Date(run.timestamp).toLocaleString()}</span></td><td className="p-3">{run.metrics_json?.dataset || run.dataset_name || 'Unknown'} · {run.metrics_json?.split || run.split_type}</td><td className="p-3 text-right font-mono">{pct(run.metrics_json?.filing.precision ?? run.precision_score)}</td><td className="p-3 text-right font-mono">{pct(run.metrics_json?.filing.recall ?? run.recall_score)}</td><td className="p-3 text-right font-mono">{(run.metrics_json?.filing.f1 ?? run.f1_score).toFixed(3)}</td><td className="p-3 text-right font-mono">{run.metrics_json?.filing.confusion.false_positives ?? run.false_positives} / {run.metrics_json?.filing.confusion.false_negatives ?? run.false_negatives}</td></tr>)}</tbody></table></div></section>}
           <div className="p-5 brutal-card font-mono text-xs space-y-1.5">
             <div>

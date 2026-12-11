@@ -112,6 +112,8 @@ def execute_investigation_case(
     alert_id: str,
     planner_mode: str = "static",
     persist: bool = True,
+    rules_only_mode: bool = False,
+    no_llm_mode: bool = False,
 ) -> Dict[str, Any]:
     """
     Executes a complete multi-agent investigation run via LangGraph and persists results to PostgreSQL.
@@ -177,7 +179,9 @@ def execute_investigation_case(
         "missing_evidence_reasons": [],
         "agent_trail": [],
         "llm_calls": [],
-        "audit_logs": []
+        "audit_logs": [],
+        "rules_only_mode": bool(rules_only_mode),
+        "no_llm_mode": bool(no_llm_mode),
     }
 
     config = {"configurable": {"thread_id": case_id}}

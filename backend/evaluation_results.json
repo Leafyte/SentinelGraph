@@ -1,13 +1,13 @@
 {
-  "run_id": "EVAL_A2EB5ED1",
+  "run_id": "EVAL_3AE4B0A9",
   "dataset": "synthetic-india-v2",
   "split": "TEST",
   "seed": 42,
-  "runtime_seconds": 22.7,
+  "runtime_seconds": 10.3,
   "ground_truth": "Alert subject account is controlled by the synthetic criminal network (victims, feeders and legitimate look-alikes are negatives).",
   "detection": {
-    "alerts_evaluated": 351,
-    "alert_precision": 0.792,
+    "alerts_evaluated": 356,
+    "alert_precision": 0.7837,
     "controlled_accounts": 499,
     "controlled_account_coverage": 0.8758,
     "by_alert_type": {
@@ -22,9 +22,9 @@
         "precision": 0.5333
       },
       "ISOLATION_FOREST": {
-        "alerts": 115,
-        "true_suspicious": 87,
-        "precision": 0.7565
+        "alerts": 120,
+        "true_suspicious": 88,
+        "precision": 0.7333
       },
       "LAYERING": {
         "alerts": 37,
@@ -54,33 +54,33 @@
     }
   },
   "filing": {
-    "cases_investigated": 196,
+    "cases_investigated": 166,
     "confusion": {
-      "true_positives": 103,
-      "false_positives": 16,
-      "false_negatives": 37,
-      "true_negatives": 40
+      "true_positives": 91,
+      "false_positives": 14,
+      "false_negatives": 15,
+      "true_negatives": 46
     },
-    "precision": 0.8655,
-    "recall": 0.7357,
-    "f1": 0.7953,
-    "accuracy": 0.7296,
-    "risk_score_roc_auc": 0.5619,
-    "alert_reduction_rate": 0.3929,
-    "hard_negative_cases": 52,
-    "hard_negative_false_file_rate": 0.3077,
+    "precision": 0.8667,
+    "recall": 0.8585,
+    "f1": 0.8626,
+    "accuracy": 0.8253,
+    "risk_score_roc_auc": 0.8414,
+    "alert_reduction_rate": 0.3675,
+    "hard_negative_cases": 55,
+    "hard_negative_false_file_rate": 0.2545,
     "tier_distribution": {
-      "TIER_2_PRIORITY": 88,
-      "TIER_1_URGENT": 25,
-      "TIER_3_ROUTINE": 6
+      "TIER_1_URGENT": 90,
+      "TIER_3_ROUTINE": 7,
+      "TIER_2_PRIORITY": 8
     },
-    "avg_seconds_per_case": 0.066,
+    "avg_seconds_per_case": 0.036,
     "by_alert_type": {
       "FAN_IN_AGGREGATION": {
-        "cases": 36,
-        "filed": 24,
-        "true_suspicious": 19,
-        "correct": 29
+        "cases": 30,
+        "filed": 19,
+        "true_suspicious": 13,
+        "correct": 24
       },
       "FAN_OUT_DISPERSION": {
         "cases": 15,
@@ -89,57 +89,161 @@
         "correct": 7
       },
       "ISOLATION_FOREST": {
-        "cases": 34,
-        "filed": 14,
-        "true_suspicious": 23,
-        "correct": 17
+        "cases": 28,
+        "filed": 12,
+        "true_suspicious": 12,
+        "correct": 22
       },
       "LAYERING": {
-        "cases": 25,
-        "filed": 20,
-        "true_suspicious": 25,
-        "correct": 20
+        "cases": 18,
+        "filed": 14,
+        "true_suspicious": 18,
+        "correct": 14
       },
       "MULE_ACCOUNT": {
-        "cases": 27,
-        "filed": 18,
-        "true_suspicious": 21,
-        "correct": 24
-      },
-      "STRUCTURING": {
-        "cases": 22,
-        "filed": 22,
-        "true_suspicious": 21,
+        "cases": 21,
+        "filed": 16,
+        "true_suspicious": 16,
         "correct": 21
       },
+      "STRUCTURING": {
+        "cases": 18,
+        "filed": 18,
+        "true_suspicious": 17,
+        "correct": 17
+      },
       "UPI_MULE_CHAIN": {
-        "cases": 20,
-        "filed": 17,
-        "true_suspicious": 12,
+        "cases": 19,
+        "filed": 15,
+        "true_suspicious": 11,
         "correct": 15
       },
       "VELOCITY_ABUSE": {
         "cases": 17,
-        "filed": 4,
+        "filed": 11,
         "true_suspicious": 11,
-        "correct": 10
+        "correct": 17
       }
     }
   },
   "fact_check": {
-    "genuine_reports": 196,
+    "genuine_reports": 166,
     "mean_grounding_rate": 1.0,
     "genuine_reports_ready": 1.0,
-    "mean_completeness_5w1h": 0.9957,
-    "corrupted_reports_tested": 980,
-    "corruption_catch_rate": 0.999,
+    "mean_completeness_5w1h": 0.9928,
+    "corrupted_reports_tested": 830,
+    "corruption_catch_rate": 0.9988,
     "catch_rate_by_corruption": {
       "fabricated_evidence_id": 1.0,
       "inflated_value": 1.0,
-      "number_added_to_text": 0.9949,
+      "number_added_to_text": 0.994,
       "number_in_free_text": 1.0,
       "unsupported_claim": 1.0
     }
+  },
+  "ablation": {
+    "dataset": "synthetic-india-v2",
+    "split": "TEST",
+    "seed": 42,
+    "cases_per_stage": 150,
+    "llm_provider": "mock",
+    "llm_model": "mock-deterministic",
+    "ml_model_version": "aml_gbdt_v1",
+    "runtime_seconds": 23.51,
+    "stages": [
+      {
+        "mode": "rules_only",
+        "label": "1. Rules only (baseline)",
+        "cases_evaluated": 150,
+        "detection_precision": 0.8243,
+        "detection_recall": 0.8414,
+        "detection_f1": 0.8328,
+        "filing_precision": 0.9011,
+        "filing_recall": 0.7736,
+        "filing_f1": 0.8325,
+        "closed_with_written_reason_rate": 0.3933,
+        "corrupted_claims_tested": 750,
+        "hallucinations_caught": 0,
+        "hallucination_catch_rate": 0.0,
+        "avg_investigation_seconds": 0.046,
+        "avg_llm_cost_usd": 0.0,
+        "confusion": {
+          "tp": 82,
+          "fp": 9,
+          "fn": 24,
+          "tn": 35
+        }
+      },
+      {
+        "mode": "ml_no_llm",
+        "label": "2. ML detection + ML filing, no LLM",
+        "cases_evaluated": 150,
+        "detection_precision": 0.8792,
+        "detection_recall": 0.9034,
+        "detection_f1": 0.8912,
+        "filing_precision": 0.9278,
+        "filing_recall": 0.8491,
+        "filing_f1": 0.8867,
+        "closed_with_written_reason_rate": 0.3533,
+        "corrupted_claims_tested": 750,
+        "hallucinations_caught": 0,
+        "hallucination_catch_rate": 0.0,
+        "avg_investigation_seconds": 0.037,
+        "avg_llm_cost_usd": 0.0,
+        "confusion": {
+          "tp": 90,
+          "fp": 7,
+          "fn": 16,
+          "tn": 37
+        }
+      },
+      {
+        "mode": "full_ai_no_gate",
+        "label": "3. Full AI (ML + LLM), no fact-checker gate",
+        "cases_evaluated": 150,
+        "detection_precision": 0.8792,
+        "detection_recall": 0.9034,
+        "detection_f1": 0.8912,
+        "filing_precision": 0.9278,
+        "filing_recall": 0.8491,
+        "filing_f1": 0.8867,
+        "closed_with_written_reason_rate": 0.3533,
+        "corrupted_claims_tested": 750,
+        "hallucinations_caught": 0,
+        "hallucination_catch_rate": 0.0,
+        "avg_investigation_seconds": 0.038,
+        "avg_llm_cost_usd": 0.0,
+        "confusion": {
+          "tp": 90,
+          "fp": 7,
+          "fn": 16,
+          "tn": 37
+        }
+      },
+      {
+        "mode": "full_ai_with_fact_checker",
+        "label": "4. Full AI + deterministic fact-checker gate",
+        "cases_evaluated": 150,
+        "detection_precision": 0.8792,
+        "detection_recall": 0.9034,
+        "detection_f1": 0.8912,
+        "filing_precision": 0.9278,
+        "filing_recall": 0.8491,
+        "filing_f1": 0.8867,
+        "closed_with_written_reason_rate": 0.3533,
+        "corrupted_claims_tested": 750,
+        "hallucinations_caught": 749,
+        "hallucination_catch_rate": 0.9987,
+        "avg_investigation_seconds": 0.038,
+        "avg_llm_cost_usd": 0.0,
+        "confusion": {
+          "tp": 90,
+          "fp": 7,
+          "fn": 16,
+          "tn": 37
+        }
+      }
+    ]
   },
   "load_stats": {
     "num_customers": 1000,

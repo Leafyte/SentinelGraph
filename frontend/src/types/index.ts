@@ -215,6 +215,34 @@ export interface EvaluationStages {
     corruption_catch_rate: number;
     catch_rate_by_corruption: Record<string, number>;
   };
+  ablation?: {
+    dataset: string;
+    split: string;
+    seed: number;
+    cases_per_stage: number;
+    llm_provider: string;
+    llm_model: string;
+    ml_model_version?: string;
+    runtime_seconds: number;
+    stages: Array<{
+      mode: string;
+      label: string;
+      cases_evaluated: number;
+      detection_precision: number;
+      detection_recall: number;
+      detection_f1: number;
+      filing_precision: number;
+      filing_recall: number;
+      filing_f1: number;
+      closed_with_written_reason_rate: number;
+      corrupted_claims_tested: number;
+      hallucinations_caught: number;
+      hallucination_catch_rate: number;
+      avg_investigation_seconds: number;
+      avg_llm_cost_usd: number;
+      confusion?: { tp: number; fp: number; fn: number; tn: number };
+    }>;
+  };
 }
 
 export interface AlertStatsSummary {
