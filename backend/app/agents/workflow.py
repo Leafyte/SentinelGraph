@@ -14,6 +14,7 @@ from app.agents.subagents.behavior import behavior_analysis_node
 from app.agents.subagents.document import document_analysis_node
 from app.agents.subagents.intelligence import external_intelligence_node
 from app.agents.subagents.assembly import case_assembly_node
+from app.agents.subagents.tool_agent import evidence_tool_agent_node
 from app.agents.reasoning import reasoning_node
 from app.agents.risk_scoring import risk_scoring_node
 from app.agents.auditing import auditing_node
@@ -58,6 +59,7 @@ def build_investigation_graph():
     builder.add_node("behavior_analysis", behavior_analysis_node)
     builder.add_node("document_analysis", document_analysis_node)
     builder.add_node("external_intelligence", external_intelligence_node)
+    builder.add_node("evidence_tool_agent", evidence_tool_agent_node)
     builder.add_node("case_assembly", case_assembly_node)
     builder.add_node("reasoning", reasoning_node)
     builder.add_node("risk_scoring", risk_scoring_node)
@@ -75,7 +77,8 @@ def build_investigation_graph():
     builder.add_edge("graph_relationship", "behavior_analysis")
     builder.add_edge("behavior_analysis", "document_analysis")
     builder.add_edge("document_analysis", "external_intelligence")
-    builder.add_edge("external_intelligence", "case_assembly")
+    builder.add_edge("external_intelligence", "evidence_tool_agent")
+    builder.add_edge("evidence_tool_agent", "case_assembly")
     builder.add_edge("case_assembly", "reasoning")
 
     # 3. Conditional Loop-Back Edge (max 2 cycles)

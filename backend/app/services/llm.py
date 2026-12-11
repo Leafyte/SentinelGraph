@@ -232,6 +232,8 @@ class ReasoningResponseSchema(BaseModel):
     confidence_score: float = Field(default=0.75, ge=0.0, le=1.0)
     needs_more_evidence: bool = False
     missing_evidence_reasons: List[str] = Field(default_factory=list)
+    cited_evidence_ids: List[str] = Field(default_factory=list)
+    uncertainty_notes: List[str] = Field(default_factory=list)
 
 
 class RewrittenClaimSchema(BaseModel):
@@ -825,6 +827,16 @@ class LLMService:
 
             h1_prob = 0.84 if is_high_risk else 0.22
             h2_prob = round(1.0 - h1_prob, 2)
+            ev_block = assembled_case.get("evidence") or {}
+            cited = list(dict.fromkeys(
+                [t.get("txn_id") for t in (ev_block.get("recent_transactions") or []) if t.get("txn_id")][:12]
+                + list((ev_block.get("tool_agent") or {}).get("cited_evidence_ids") or [])[:8]
+            ))
+            uncertainties = []
+            if not intel.get("sanctions_match") and not intel.get("pep_match"):
+                uncertainties.append("PEP/sanctions screening uses a mock watchlist feed — verify against live RBI/UN/FIU lists.")
+            if not (assembled_case.get("document_data") or {}).get("extracted_documents"):
+                uncertainties.append("No customer supporting documents (invoices/agreements) have been uploaded yet.")
             return {
                 "synthesis_summary": (
                     (
@@ -832,9 +844,9 @@ class LLMService:
                         if is_high_risk
                         else "Preliminary synthesis: the evidence does not clearly support H1; a legitimate explanation remains plausible. "
                     )
-                    + "The final file / don't-file decision is made by the deterministic Filing Decision agent from evidence-linked red flags. "
+                    + "The final file / don't-file decision is made by the Filing Decision agent with corroborated red-flag checks. "
                     f"Graph analysis detected {graph.get('total_counterparties', 0)} counterparties with {graph.get('high_risk_connections_count', 0)} flagged hops. "
-                    f"Behavioral z-score velocity stands at {behavior.get('velocity_z_score', 0.0):.2f}, indicating significant statistical deviation from customer baseline."
+                    f"Behavioral z-score velocity stands at {behavior.get('velocity_z_score', 0.0):.2f}, indicating statistical deviation from customer baseline."
                 ),
                 "evaluated_hypotheses": [
                     {
@@ -861,6 +873,8 @@ class LLMService:
                 "confidence_score": 0.89,
                 "needs_more_evidence": needs_loop,
                 "missing_evidence_reasons": missing_reasons,
+                "cited_evidence_ids": cited,
+                "uncertainty_notes": uncertainties,
             }
 
         sys_prompt = "You are a Senior AML Forensics Investigator. Synthesize evidence, test hypotheses, cite evidence IDs, and determine if more evidence is needed."
