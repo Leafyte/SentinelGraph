@@ -18,11 +18,31 @@
   font-display: swap;
 }
 
+:root {
+  --sg-periwinkle: #c2cdff;
+  --sg-lavender: #d8c7fa;
+  --sg-lilac: #e2cbf6;
+  --sg-orchid: #edcbf6;
+  --sg-blush: #fce2e8;
+  --sg-sage: #d9f4cd;
+  --sg-mintfoam: #c2ffe1;
+  --sg-aqua: #c2f6ff;
+  --sg-powder: #c2dcff;
+  --sg-teal: #1f5757;
+  --sg-neomint: #5cfbb0;
+}
+
 @layer base {
   body {
     font-family: 'Comic Relief', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #FFFFFF;
-    color: #000000;
+    color: #1f5757;
+    background-color: #f7f9ff;
+    background-image:
+      radial-gradient(at 8% 12%, rgba(194, 205, 255, 0.36) 0px, transparent 42%),
+      radial-gradient(at 92% 10%, rgba(194, 246, 255, 0.42) 0px, transparent 40%),
+      radial-gradient(at 82% 88%, rgba(194, 255, 225, 0.35) 0px, transparent 45%),
+      radial-gradient(at 15% 85%, rgba(252, 226, 232, 0.42) 0px, transparent 44%);
+    background-attachment: fixed;
   }
 
   h1, h2, h3 {
@@ -36,27 +56,27 @@
 
 @layer components {
   .brutal-card {
-    background-color: #FFFFFF;
-    border: 2px solid #000000;
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 2px solid #1f5757;
     border-radius: 1.5rem;
-    box-shadow: 4px 4px 0px 0px #000000;
+    box-shadow: 4px 4px 0px 0px #1f5757;
   }
 
   .brutal-btn {
-    border: 2px solid #000000;
+    border: 2px solid #1f5757;
     border-radius: 9999px;
-    box-shadow: 3px 3px 0px 0px #000000;
+    box-shadow: 3px 3px 0px 0px #1f5757;
     transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease, color 80ms ease;
   }
 
   .brutal-btn:hover:not(:disabled) {
     transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0px 0px #000000;
+    box-shadow: 4px 4px 0px 0px #1f5757;
   }
 
   .brutal-btn:active:not(:disabled) {
     transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px 0px #000000;
+    box-shadow: 0px 0px 0px 0px #1f5757;
   }
 }
 
@@ -65,36 +85,39 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Pure black & white neo-brutalist utility patterns for status distinction without color */
+  /* Pastel + Deep Teal neo-brutalist patterns */
   .bw-hatch {
     background-image: repeating-linear-gradient(
       -45deg,
-      #FFFFFF,
-      #FFFFFF 5px,
-      #000000 5px,
-      #000000 6px
+      #e2cbf6,
+      #e2cbf6 5px,
+      #1f5757 5px,
+      #1f5757 6px
     );
   }
 
   .bw-hatch-dense {
     background-image: repeating-linear-gradient(
       -45deg,
-      #FFFFFF,
-      #FFFFFF 3px,
-      #000000 3px,
-      #000000 5px
+      #edcbf6,
+      #edcbf6 4px,
+      #1f5757 4px,
+      #1f5757 5px
     );
   }
 
   .bw-dots {
-    background-image: radial-gradient(#000000 1px, #FFFFFF 1px);
+    background-color: #c2dcff;
+    background-image: radial-gradient(#1f5757 1px, transparent 1px);
     background-size: 6px 6px;
   }
 
   .bw-grid-bg {
-    background-color: #FFFFFF;
-    background-image: radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1px);
-    background-size: 22px 22px;
+    background-color: #f7f9ff;
+    background-image:
+      radial-gradient(rgba(31, 87, 87, 0.14) 1px, transparent 1px),
+      linear-gradient(135deg, rgba(194, 205, 255, 0.45) 0%, rgba(237, 203, 246, 0.35) 35%, rgba(252, 226, 232, 0.4) 65%, rgba(194, 255, 225, 0.45) 100%);
+    background-size: 22px 22px, 100% 100%;
   }
 }
 
@@ -104,10 +127,10 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #FFFFFF;
+  background: #edf2ff;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #000000;
+  background: #1f5757;
   border-radius: 9999px;
 }

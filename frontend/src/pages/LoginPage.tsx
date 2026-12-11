@@ -74,7 +74,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
         {/* Left: Bank Identity & Quick Demo Presets */}
         <section className="lg:col-span-6 brutal-card p-6 sm:p-8 flex flex-col justify-between space-y-6">
           <div className="space-y-4">
-            <div className="inline-block font-mono text-[11px] font-bold uppercase tracking-widest bg-black text-white px-3.5 py-1 rounded-full">
+            <div className="inline-block font-mono text-[11px] font-bold uppercase tracking-widest bg-[#5cfbb0] text-[#1f5757] border-2 border-[#1f5757] px-3.5 py-1 rounded-full">
               SENTINELGRAPH WORKBENCH
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-[1.08]">
@@ -100,10 +100,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                     key={acct.employeeId}
                     type="button"
                     onClick={() => selectPreset(acct)}
-                    className={`w-full text-left px-4 py-3 rounded-2xl border-2 border-black transition-all flex items-center justify-between gap-3 ${
+                    className={`w-full text-left px-4 py-3 rounded-2xl border-2 border-[#1f5757] transition-all flex items-center justify-between gap-3 ${
                       selected
-                        ? 'bg-black text-white shadow-brutal-sm'
-                        : 'bg-white text-black hover:bg-black hover:text-white'
+                        ? 'bg-[#1f5757] text-white shadow-brutal-sm'
+                        : 'bg-[#c2dcff]/45 text-[#1f5757] hover:bg-[#c2ffe1]'
                     }`}
                   >
                     <div className="min-w-0">
@@ -224,7 +224,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
 
             <button
               type="submit"
-              className="w-full mt-2 px-5 py-3 bg-black text-white font-display font-bold text-sm uppercase tracking-wider brutal-btn hover:bg-white hover:text-black flex items-center justify-center gap-2"
+              className="w-full mt-2 px-5 py-3 bg-[#5cfbb0] text-[#1f5757] font-display font-bold text-sm uppercase tracking-wider brutal-btn hover:bg-[#1f5757] hover:text-[#5cfbb0] flex items-center justify-center gap-2"
             >
               <span>Enter Susheva Bank Workbench</span>
               <ArrowRight className="h-4 w-4" />

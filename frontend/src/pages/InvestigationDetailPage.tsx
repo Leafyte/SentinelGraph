@@ -189,7 +189,7 @@ export const InvestigationDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setAssistantOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border-2 border-black bg-black text-white hover:bg-white hover:text-black font-mono text-xs font-bold uppercase transition-colors brutal-btn"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border-2 border-[#1f5757] bg-[#5cfbb0] text-[#1f5757] hover:bg-[#1f5757] hover:text-[#5cfbb0] font-mono text-xs font-bold uppercase transition-colors brutal-btn"
         >
           <MessageSquare className="h-3.5 w-3.5" />
           <span>{assistantOpen ? 'Close AI Assistant' : 'Ask Case AI Assistant'}</span>
@@ -242,7 +242,7 @@ export const InvestigationDetailPage: React.FC = () => {
                     ? 'Approval blocked until all claims pass deterministic fact-checking'
                     : 'Approve recommendation (shortcut: A)'
               }
-              className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5"
+              className="px-4 py-2 bg-[#5cfbb0] text-[#1f5757] font-mono text-xs font-bold uppercase brutal-btn hover:bg-[#1f5757] hover:text-[#5cfbb0] disabled:opacity-40 inline-flex items-center gap-1.5"
             >
               <Check className="h-3.5 w-3.5" />
               <span>{approving ? 'Saving…' : 'Approve'}</span>
@@ -253,7 +253,7 @@ export const InvestigationDetailPage: React.FC = () => {
               onClick={() => setFeedbackOpen(true)}
               disabled={offline}
               title={offline ? 'Unavailable in offline snapshot mode' : 'Disagree & record reason for model retraining (shortcut: D)'}
-              className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white disabled:opacity-40 inline-flex items-center gap-1.5"
+              className="px-4 py-2 bg-[#fce2e8] text-[#1f5757] font-mono text-xs font-bold uppercase brutal-btn hover:bg-[#1f5757] hover:text-white disabled:opacity-40 inline-flex items-center gap-1.5"
             >
               <span>Disagree…</span>
               <kbd className="text-[10px] px-1.5 py-0.5 rounded-full border border-current">D</kbd>

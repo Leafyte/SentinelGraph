@@ -64,31 +64,31 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
     <div className="space-y-5">
       {/* Recommendation Banner */}
       <div
-        className={`p-6 rounded-3xl border-2 border-black shadow-brutal ${
-          isStr ? 'bg-black text-white' : 'bg-white text-black'
+        className={`p-6 rounded-3xl border-2 border-[#1f5757] shadow-brutal ${
+          isStr ? 'bg-[#1f5757] text-white' : 'bg-[#d9f4cd] text-[#1f5757]'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border-2 ${
-                isStr ? 'border-white bg-white text-black' : 'border-black bg-black text-white'
+                isStr ? 'border-[#5cfbb0] bg-[#5cfbb0] text-[#1f5757]' : 'border-[#1f5757] bg-[#1f5757] text-[#5cfbb0]'
               }`}
             >
               {isStr ? 'ACTION: FILE STR' : 'ACTION: NO FILE'}
             </span>
             {decision.tier && (
               <span
-                className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border ${
-                  isStr ? 'border-white' : 'border-black'
+                className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border-2 ${
+                  isStr ? 'border-[#c2f6ff] bg-[#c2f6ff] text-[#1f5757]' : 'border-[#1f5757] bg-white text-[#1f5757]'
                 }`}
               >
                 {TIER_LABEL[decision.tier] ?? decision.tier}
               </span>
             )}
             <span
-              className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border tabular-nums ${
-                isStr ? 'border-white' : 'border-black'
+              className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border-2 tabular-nums ${
+                isStr ? 'border-[#c2dcff] bg-[#c2dcff] text-[#1f5757]' : 'border-[#1f5757] bg-[#c2dcff] text-[#1f5757]'
               }`}
             >
               AI CONFIDENCE: {aiConfidence}%
@@ -98,9 +98,7 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
 
           {fileByDate && (
             <span
-              className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase px-3.5 py-1 rounded-full border-2 ${
-                isStr ? 'border-white bg-white text-black' : 'border-black bg-black text-white'
-              }`}
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase px-3.5 py-1 rounded-full border-2 border-[#1f5757] bg-[#fce2e8] text-[#1f5757]"
             >
               <Clock className="h-3.5 w-3.5" />
               FILE BY {fileByDate} (7 WORKING DAYS)
@@ -149,12 +147,14 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
               return (
                 <li
                   key={`${r.feature}-${i}`}
-                  className="p-3 rounded-2xl border border-black flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  className={`p-3 rounded-2xl border-2 border-[#1f5757] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs ${
+                    positive ? 'bg-[#edcbf6]/35' : 'bg-[#c2ffe1]/45'
+                  }`}
                 >
                   <div className="flex items-start gap-2.5">
                     <span
-                      className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-black flex items-center justify-center shrink-0 ${
-                        positive ? 'bg-black text-white' : 'bg-white text-black'
+                      className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-[#1f5757] flex items-center justify-center shrink-0 ${
+                        positive ? 'bg-[#fce2e8] text-[#1f5757]' : 'bg-[#5cfbb0] text-[#1f5757]'
                       }`}
                     >
                       {positive ? '+' : '−'}
@@ -169,7 +169,7 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
                       </div>
                     </div>
                   </div>
-                  <span className="font-mono text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full border border-black shrink-0 self-start sm:self-center">
+                  <span className="font-mono text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-white shrink-0 self-start sm:self-center">
                     {positive ? '+' : ''}
                     {delta.toFixed(3)} log-odds
                   </span>
@@ -228,8 +228,8 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
             <div className="flex items-center gap-1.5">
               <AiSourceBadge mode="deterministic" label="FACT CHECKER" />
               <span
-                className={`font-mono text-[11px] font-bold tabular-nums px-3 py-0.5 rounded-full border border-black ${
-                  blocked ? 'bg-black text-white' : 'bg-white text-black'
+                className={`font-mono text-[11px] font-bold tabular-nums px-3 py-0.5 rounded-full border-2 border-[#1f5757] ${
+                  blocked ? 'bg-[#fce2e8] text-[#1f5757]' : 'bg-[#5cfbb0] text-[#1f5757]'
                 }`}
               >
                 {verification.verified_claims ?? 0}/{verification.total_claims ?? 0} VERIFIED
@@ -242,8 +242,8 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
               return (
                 <li key={c.claim_id} className="flex items-start gap-2.5 text-sm leading-snug">
                   <span
-                    className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-black flex items-center justify-center shrink-0 ${
-                      ok ? 'bg-white text-black' : 'bg-black text-white'
+                    className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-[#1f5757] flex items-center justify-center shrink-0 ${
+                      ok ? 'bg-[#5cfbb0] text-[#1f5757]' : 'bg-[#fce2e8] text-[#1f5757]'
                     }`}
                   >
                     {ok ? '✓' : '✕'}
@@ -276,7 +276,7 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
       </div>
 
       {/* What the AI was unsure about */}
-      <section className="brutal-card p-5 space-y-2.5">
+      <section className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#fce2e8]/55 p-5 space-y-2.5">
         <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2">
           <h3 className="font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" />

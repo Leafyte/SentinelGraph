@@ -8,15 +8,15 @@ interface DecisionBadgeProps {
 
 const CONFIG: Record<string, { style: string; label: string }> = {
   ALLOW: {
-    style: 'bg-white text-black border-2 border-black',
+    style: 'bg-[#c2ffe1] text-[#1f5757] border-2 border-[#1f5757]',
     label: 'ALLOW',
   },
   REVIEW: {
-    style: 'bg-white text-black border-2 border-dashed border-black',
+    style: 'bg-[#d8c7fa] text-[#1f5757] border-2 border-dashed border-[#1f5757]',
     label: 'MANUAL REVIEW',
   },
   BLOCK: {
-    style: 'bg-black text-white border-2 border-black',
+    style: 'bg-[#fce2e8] text-[#1f5757] border-2 border-[#1f5757] shadow-brutal-sm',
     label: 'BLOCK / FREEZE',
   },
 };
@@ -24,7 +24,7 @@ const CONFIG: Record<string, { style: string; label: string }> = {
 export const DecisionBadge: React.FC<DecisionBadgeProps> = ({ decision, size = 'md' }) => {
   const normalized = (decision || 'ALLOW').toUpperCase();
   const entry = CONFIG[normalized] || {
-    style: 'bg-white text-black border-2 border-black',
+    style: 'bg-[#c2dcff] text-[#1f5757] border-2 border-[#1f5757]',
     label: normalized,
   };
 

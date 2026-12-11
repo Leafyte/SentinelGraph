@@ -105,16 +105,16 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
         {/* Brand */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 p-3 rounded-3xl border-2 border-black bg-black text-white shadow-brutal-sm hover:bg-white hover:text-black transition-colors"
+          className="flex items-center gap-2.5 p-3 rounded-3xl border-2 border-[#1f5757] bg-[#1f5757] text-white shadow-brutal-sm hover:bg-[#5cfbb0] hover:text-[#1f5757] transition-colors"
         >
-          <span className="h-9 w-9 rounded-full bg-white text-black border border-black flex items-center justify-center font-mono font-bold text-xs shrink-0">
+          <span className="h-9 w-9 rounded-full bg-[#5cfbb0] text-[#1f5757] border-2 border-[#1f5757] flex items-center justify-center font-mono font-bold text-xs shrink-0">
             SB
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block font-display text-sm font-bold uppercase tracking-wide truncate">
               {BANK_NAME}
             </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider opacity-85 truncate">
+            <span className="block font-mono text-[10px] uppercase tracking-wider opacity-90 truncate">
               SentinelGraph · AI Desk
             </span>
           </span>
@@ -132,8 +132,8 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
                 className={({ isActive }) =>
                   `flex items-center justify-between gap-2 px-4 py-2.5 rounded-full border-2 font-mono text-xs font-bold uppercase tracking-wide transition-all ${
                     isActive
-                      ? 'bg-black text-white border-black shadow-brutal-sm'
-                      : 'bg-white text-black border-transparent hover:border-black hover:shadow-brutal-sm'
+                      ? 'bg-[#1f5757] text-[#5cfbb0] border-[#1f5757] shadow-brutal-sm'
+                      : 'bg-white/80 text-[#1f5757] border-transparent hover:bg-[#c2f6ff] hover:border-[#1f5757] hover:shadow-brutal-sm'
                   }`
                 }
               >
@@ -145,10 +145,10 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
                     </span>
                     {item.count !== undefined && item.count !== null && item.count > 0 && (
                       <span
-                        className={`font-mono text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full border ${
+                        className={`font-mono text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full border border-[#1f5757] ${
                           isActive
-                            ? 'bg-white text-black border-white'
-                            : 'bg-black text-white border-black'
+                            ? 'bg-[#5cfbb0] text-[#1f5757]'
+                            : 'bg-[#fce2e8] text-[#1f5757]'
                         }`}
                       >
                         {item.count}
@@ -163,14 +163,14 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
       </div>
 
       {/* Bottom section: Demo controls + Analyst identity + Status */}
-      <div className="space-y-3 pt-3 border-t-2 border-dashed border-black">
+      <div className="space-y-3 pt-3 border-t-2 border-dashed border-[#1f5757]">
         <NavLink
           to="/admin"
           className={({ isActive }) =>
-            `flex items-center gap-2.5 px-4 py-2.5 rounded-full border-2 font-mono text-xs font-bold uppercase tracking-wide transition-all ${
+            `flex items-center gap-2.5 px-4 py-2.5 rounded-full border-2 border-[#1f5757] font-mono text-xs font-bold uppercase tracking-wide transition-all ${
               isActive
-                ? 'bg-black text-white border-black shadow-brutal-sm'
-                : 'bg-white text-black border-black hover:bg-black hover:text-white'
+                ? 'bg-[#1f5757] text-[#5cfbb0] shadow-brutal-sm'
+                : 'bg-[#e2cbf6] text-[#1f5757] hover:bg-[#d8c7fa] hover:shadow-brutal-sm'
             }`
           }
         >
@@ -178,22 +178,22 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
           <span>Demo controls</span>
         </NavLink>
 
-        <div className="p-3 rounded-2xl border-2 border-black bg-white space-y-1">
+        <div className="p-3 rounded-2xl border-2 border-[#1f5757] bg-[#c2dcff]/60 space-y-1">
           <div className="flex items-center justify-between gap-1.5">
             <span className="font-display text-xs font-bold uppercase truncate">{session.analystName}</span>
-            <span className="font-mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-black text-white shrink-0">
+            <span className="font-mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0] shrink-0">
               {session.employeeId}
             </span>
           </div>
-          <div className="font-mono text-[10px] uppercase opacity-80 truncate">{session.role}</div>
-          <div className="font-mono text-[10px] opacity-75 truncate">{session.branch}</div>
+          <div className="font-mono text-[10px] uppercase opacity-85 truncate">{session.role}</div>
+          <div className="font-mono text-[10px] opacity-80 truncate">{session.branch}</div>
         </div>
 
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase truncate">
             <span
-              className={`h-2.5 w-2.5 rounded-full border border-black shrink-0 ${
-                isHealthy ? 'bg-black' : 'bg-white'
+              className={`h-2.5 w-2.5 rounded-full border border-[#1f5757] shrink-0 ${
+                isHealthy ? 'bg-[#5cfbb0]' : 'bg-[#fce2e8]'
               }`}
             />
             <span className="truncate">{statusText}</span>
@@ -201,7 +201,7 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] font-bold uppercase transition-colors shrink-0"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border-2 border-[#1f5757] bg-[#fce2e8] text-[#1f5757] hover:bg-[#1f5757] hover:text-white font-mono text-[10px] font-bold uppercase transition-colors shrink-0"
           >
             <LogOut className="h-3 w-3" />
             Sign out
@@ -212,21 +212,21 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
   );
 
   return (
-    <div className="min-h-screen bg-white text-black flex">
+    <div className="min-h-screen text-[#1f5757] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r-2 border-black z-40">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-gradient-to-b from-[#f5f7ff] via-[#faf4ff] to-[#f0fff7] border-r-2 border-[#1f5757] z-40">
         {renderSidebarContent()}
       </aside>
 
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 inset-x-0 h-14 bg-white border-b-2 border-black z-40 px-4 flex items-center justify-between">
+      <div className="lg:hidden fixed top-0 inset-x-0 h-14 bg-[#f5f7ff] border-b-2 border-[#1f5757] z-40 px-4 flex items-center justify-between">
         <Link to="/" className="font-display text-sm font-bold uppercase tracking-wide">
           {BANK_NAME} · AI Desk
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="h-9 w-9 rounded-full border-2 border-black flex items-center justify-center"
+          className="h-9 w-9 rounded-full border-2 border-[#1f5757] bg-[#c2ffe1] flex items-center justify-center"
           aria-label="Toggle navigation menu"
         >
           {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -236,10 +236,10 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="w-72 max-w-[85vw] bg-white border-r-2 border-black h-full overflow-y-auto">
+          <div className="w-72 max-w-[85vw] bg-gradient-to-b from-[#f5f7ff] via-[#faf4ff] to-[#f0fff7] border-r-2 border-[#1f5757] h-full overflow-y-auto">
             {renderSidebarContent()}
           </div>
-          <div className="flex-1 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <div className="flex-1 bg-[#1f5757]/40" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 

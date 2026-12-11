@@ -15,8 +15,8 @@ const StatCell: React.FC<{
   inverted?: boolean;
 }> = ({ title, value, hint, inverted = false }) => (
   <div
-    className={`p-5 rounded-3xl border-2 border-black shadow-brutal-sm ${
-      inverted ? 'bg-black text-white' : 'bg-white text-black'
+    className={`p-5 rounded-3xl border-2 border-[#1f5757] shadow-brutal-sm ${
+      inverted ? 'bg-[#1f5757] text-[#5cfbb0]' : 'bg-[#c2f6ff]/45 text-[#1f5757]'
     }`}
   >
     <div className="font-mono text-[10px] font-bold uppercase tracking-wider">{title}</div>

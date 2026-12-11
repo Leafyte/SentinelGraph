@@ -76,15 +76,15 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
       className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white border-l-[3px] border-black shadow-brutal-lg flex flex-col"
     >
       {/* Header */}
-      <div className="px-5 py-4 bg-black text-white flex items-center justify-between gap-2 shrink-0">
+      <div className="px-5 py-4 bg-[#1f5757] text-white flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 shrink-0" />
+            <MessageSquare className="h-4 w-4 text-[#5cfbb0] shrink-0" />
             <h2 className="font-display text-sm font-bold uppercase tracking-wide truncate">
               Case AI Assistant
             </h2>
           </div>
-          <p className="font-mono text-[10px] opacity-85 mt-0.5 truncate">
+          <p className="font-mono text-[10px] text-[#c2f6ff] mt-0.5 truncate">
             TOOL-GROUNDED · {caseId}
             {subjectAccount ? ` · ${subjectAccount}` : ''}
           </p>
@@ -92,7 +92,7 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="h-8 w-8 rounded-full border border-white flex items-center justify-center hover:bg-white hover:text-black transition-colors shrink-0"
+          className="h-8 w-8 rounded-full border border-[#5cfbb0] text-[#5cfbb0] flex items-center justify-center hover:bg-[#5cfbb0] hover:text-[#1f5757] transition-colors shrink-0"
           aria-label="Close AI Assistant"
         >
           <X className="h-4 w-4" />
@@ -100,7 +100,7 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
       </div>
 
       {/* Suggested Questions */}
-      <div className="px-4 py-3 border-b-2 border-dashed border-black bg-white shrink-0 space-y-2">
+      <div className="px-4 py-3 border-b-2 border-dashed border-[#1f5757] bg-[#c2f6ff]/45 shrink-0 space-y-2">
         <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Suggested questions</div>
         <div className="flex flex-wrap gap-1.5">
           {SUGGESTED_QUESTIONS.map((sq) => (
@@ -109,7 +109,7 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
               type="button"
               disabled={busy}
               onClick={() => ask(sq)}
-              className="text-left px-3 py-1 rounded-full border border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] transition-colors disabled:opacity-40"
+              className="text-left px-3 py-1 rounded-full border border-[#1f5757] bg-white hover:bg-[#5cfbb0] font-mono text-[10px] transition-colors disabled:opacity-40"
             >
               {sq}
             </button>
@@ -137,10 +137,10 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
 
         {messages.map((m, idx) => (
           <div key={m.id || idx} className="space-y-2">
-            <div className="ml-8 p-3 rounded-2xl border-2 border-black bg-black text-white text-xs font-mono">
+            <div className="ml-8 p-3 rounded-2xl border-2 border-[#1f5757] bg-[#1f5757] text-white text-xs font-mono">
               {m.question}
             </div>
-            <div className="mr-4 p-4 rounded-2xl border-2 border-black bg-white shadow-brutal-sm space-y-2.5">
+            <div className="mr-4 p-4 rounded-2xl border-2 border-[#1f5757] bg-[#c2cdff]/25 shadow-brutal-sm space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[10px] font-bold uppercase">Assistant reply</span>
                 <AiSourceBadge mode={m.mode} />

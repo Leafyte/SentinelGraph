@@ -120,7 +120,7 @@ export const InvestigationsPage: React.FC = () => {
             onClick={handleAutoInvestigate}
             disabled={autoRunning || offline}
             title={offline ? 'Unavailable offline' : 'Queue pending alerts for background AI investigation'}
-            className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white disabled:opacity-40 inline-flex items-center gap-1.5"
+            className="px-4 py-2 bg-[#5cfbb0] text-[#1f5757] font-mono text-xs font-bold uppercase brutal-btn hover:bg-[#c2ffe1] disabled:opacity-40 inline-flex items-center gap-1.5"
           >
             <Sparkles className="h-3.5 w-3.5" />
             {autoRunning ? 'Queueing…' : 'Auto-investigate alerts'}
@@ -152,22 +152,22 @@ export const InvestigationsPage: React.FC = () => {
 
       {/* Background Queue Strip */}
       {queueStatus && (queueStatus.active_total > 0 || queueStatus.completed > 0 || queueStatus.failed > 0) && (
-        <div className="px-5 py-3 brutal-card flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+        <div className="px-5 py-3 rounded-3xl border-2 border-[#1f5757] shadow-brutal-sm bg-[#c2ffe1]/70 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <span className="font-bold uppercase">
             BACKGROUND AI QUEUE (MAX {queueStatus.concurrency_limit} CONCURRENT):
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full border border-black">
+            <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#c2f6ff]">
               RUNNING: {queueStatus.running}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full border border-black">
+            <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#d8c7fa]">
               QUEUED: {queueStatus.queued}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-black text-white">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0] font-bold">
               COMPLETED: {queueStatus.completed}
             </span>
             {queueStatus.failed > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full border-2 border-dashed border-black">
+              <span className="px-2.5 py-0.5 rounded-full border-2 border-dashed border-[#1f5757] bg-[#fce2e8]">
                 FAILED: {queueStatus.failed}
               </span>
             )}
@@ -283,23 +283,23 @@ export const InvestigationsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate(`/investigations/${c.case_id}`)}
-                    className="w-full text-left px-6 py-4 bg-white hover:bg-black hover:text-white transition-colors flex items-center gap-4 group"
+                    className="w-full text-left px-6 py-4 bg-white/90 hover:bg-[#c2f6ff]/45 transition-colors flex items-center gap-4 group"
                   >
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-display text-sm font-bold">{c.subject_name || c.alert_id}</span>
                         <span className="font-mono text-[11px] opacity-80">{c.case_id}</span>
                         <FilingBadge decision={c.filing_decision} tier={c.filing_tier} />
-                        <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-current tabular-nums">
+                        <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] bg-[#c2dcff] text-[#1f5757] tabular-nums">
                           AI CONF {confPct}
                         </span>
                         <AiSourceBadge mode={c.ai_mode} />
                         {c.analyst_review ? (
-                          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-current">
+                          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] bg-[#d9f4cd] text-[#1f5757]">
                             {REVIEW_LABEL[c.analyst_review] ?? c.analyst_review}
                           </span>
                         ) : (
-                          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-dashed border-current">
+                          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border-2 border-dashed border-[#1f5757] bg-[#e2cbf6] text-[#1f5757]">
                             NEEDS SIGN-OFF
                           </span>
                         )}
@@ -309,12 +309,16 @@ export const InvestigationsPage: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="hidden sm:flex flex-col items-end gap-1 font-mono text-[11px] shrink-0">
-                      <span className="font-bold uppercase">
+                    <div className="hidden sm:flex flex-col items-end gap-1.5 font-mono text-[11px] shrink-0">
+                      <span
+                        className={`font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] ${
+                          blocked ? 'bg-[#fce2e8]' : 'bg-[#c2ffe1]'
+                        }`}
+                      >
                         {blocked ? `[!] ${verifiedText}` : `[✓] ${verifiedText}`}
                       </span>
                       {c.file_by_date ? (
-                        <span className="inline-flex items-center gap-1 font-bold tabular-nums px-2 py-0.5 rounded-full border border-current">
+                        <span className="inline-flex items-center gap-1 font-bold tabular-nums px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8]">
                           <Clock className="h-3 w-3" />
                           FILE BY {c.file_by_date}
                         </span>
@@ -322,7 +326,7 @@ export const InvestigationsPage: React.FC = () => {
                         <span className="tabular-nums opacity-80">{formatDateTime(c.created_at)}</span>
                       )}
                     </div>
-                    <span className="h-8 w-8 rounded-full border-2 border-current flex items-center justify-center shrink-0">
+                    <span className="h-8 w-8 rounded-full border-2 border-[#1f5757] bg-[#c2cdff] group-hover:bg-[#5cfbb0] flex items-center justify-center shrink-0 transition-colors">
                       <ChevronRight className="h-4 w-4" />
                     </span>
                   </button>

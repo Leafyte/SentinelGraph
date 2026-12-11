@@ -9,23 +9,25 @@ import { alertTypeLabel, byReviewOrder, REVIEW_LABEL } from '../labels';
 
 const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
 const SEVERITY_META: Record<string, { label: string; fillClass: string; swatchClass: string }> = {
-  CRITICAL: { label: 'Critical', fillClass: 'bg-black', swatchClass: 'bg-black border-2 border-black' },
+  CRITICAL: { label: 'Critical', fillClass: 'bg-[#fce2e8]', swatchClass: 'bg-[#fce2e8] border-2 border-[#1f5757]' },
   HIGH: {
     label: 'High',
-    fillClass: 'bw-hatch-dense border-l-2 border-black',
-    swatchClass: 'bw-hatch-dense border-2 border-black',
+    fillClass: 'bg-[#edcbf6] border-l-2 border-[#1f5757]',
+    swatchClass: 'bg-[#edcbf6] border-2 border-[#1f5757]',
   },
   MEDIUM: {
     label: 'Medium',
-    fillClass: 'bw-dots border-l-2 border-black',
-    swatchClass: 'bw-dots border-2 border-black',
+    fillClass: 'bg-[#c2dcff] border-l-2 border-[#1f5757]',
+    swatchClass: 'bg-[#c2dcff] border-2 border-[#1f5757]',
   },
   LOW: {
     label: 'Low',
-    fillClass: 'bg-white border-l-2 border-black',
-    swatchClass: 'bg-white border-2 border-black',
+    fillClass: 'bg-[#d9f4cd] border-l-2 border-[#1f5757]',
+    swatchClass: 'bg-[#d9f4cd] border-2 border-[#1f5757]',
   },
 };
+
+const BAR_COLORS = ['#1f5757', '#5cfbb0', '#c2cdff', '#d8c7fa', '#c2f6ff', '#edcbf6', '#d9f4cd', '#fce2e8'];
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -128,49 +130,49 @@ export const Dashboard: React.FC = () => {
 
       {/* Rounded KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <button type="button" onClick={() => navigate('/alerts')} className="brutal-card p-5 text-left hover:bg-black hover:text-white transition-colors">
+        <button type="button" onClick={() => navigate('/alerts')} className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#c2cdff] text-[#1f5757] p-5 text-left hover:bg-[#c2dcff] transition-colors">
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Total alerts</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-3xl font-bold font-mono tabular-nums">
               {stats ? stats.total_alerts.toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border border-black">
+            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] bg-white">
               {stats?.pending_alerts ?? 0} pending
             </span>
           </div>
         </button>
 
-        <button type="button" onClick={() => navigate('/investigations')} className="brutal-card p-5 text-left hover:bg-black hover:text-white transition-colors">
+        <button type="button" onClick={() => navigate('/investigations')} className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#c2ffe1] text-[#1f5757] p-5 text-left hover:bg-[#5cfbb0] transition-colors">
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Cases investigated</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-3xl font-bold font-mono tabular-nums">
               {stats ? stats.total_cases_investigated.toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-black text-white">
+            <span className="text-[11px] font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0]">
               {pendingReview.length} waiting
             </span>
           </div>
         </button>
 
-        <button type="button" onClick={() => navigate('/alerts')} className="rounded-3xl border-2 border-black shadow-brutal bg-black text-white p-5 text-left hover:bg-white hover:text-black transition-colors">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Critical alerts</div>
+        <button type="button" onClick={() => navigate('/alerts')} className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#1f5757] text-white p-5 text-left hover:bg-[#fce2e8] hover:text-[#1f5757] transition-colors">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5cfbb0]">Critical alerts</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-3xl font-bold font-mono tabular-nums">
               {stats ? (stats.severity_breakdown?.CRITICAL || 0).toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border border-white">
+            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border border-[#5cfbb0] bg-[#fce2e8] text-[#1f5757] font-bold">
               {stats?.severity_breakdown?.HIGH || 0} high
             </span>
           </div>
         </button>
 
-        <button type="button" onClick={() => navigate('/entities')} className="brutal-card p-5 text-left hover:bg-black hover:text-white transition-colors">
+        <button type="button" onClick={() => navigate('/search')} className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#c2f6ff] text-[#1f5757] p-5 text-left hover:bg-[#d8c7fa] transition-colors">
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Ledger coverage</div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-3xl font-bold font-mono tabular-nums">
               {stats ? stats.total_transactions.toLocaleString('en-IN') : '—'}
             </span>
-            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border border-black">
+            <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] bg-white">
               {stats ? stats.total_customers.toLocaleString('en-IN') : 0} cust.
             </span>
           </div>
@@ -269,7 +271,7 @@ export const Dashboard: React.FC = () => {
                   <tr
                     key={c.id}
                     onClick={() => navigate(`/investigations/${c.case_id}`)}
-                    className="hover:bg-black hover:text-white cursor-pointer transition-colors"
+                    className="hover:bg-[#c2f6ff]/50 cursor-pointer transition-colors"
                   >
                     <td className="py-3.5 px-6 whitespace-nowrap">
                       <div className="font-bold">{c.subject_name || c.case_id}</div>
@@ -336,31 +338,31 @@ export const Dashboard: React.FC = () => {
                   layout="vertical"
                   margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
                 >
-                  <XAxis type="number" stroke="#000000" fontSize={11} tickLine={false} />
+                  <XAxis type="number" stroke="#1f5757" fontSize={11} tickLine={false} />
                   <YAxis
                     type="category"
                     dataKey="name"
                     width={175}
-                    stroke="#000000"
+                    stroke="#1f5757"
                     fontSize={11}
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(0,0,0,0.06)' }}
+                    cursor={{ fill: 'rgba(194, 246, 255, 0.35)' }}
                     contentStyle={{
                       backgroundColor: '#FFFFFF',
-                      border: '2px solid #000000',
+                      border: '2px solid #1f5757',
                       borderRadius: '16px',
-                      boxShadow: '3px 3px 0px #000000',
+                      boxShadow: '3px 3px 0px #1f5757',
                       fontSize: '12px',
                       fontFamily: "'Comic Relief', sans-serif",
-                      color: '#000000',
+                      color: '#1f5757',
                     }}
                     formatter={(value: number) => [`${value} ALERTS`, 'COUNT']}
                   />
-                  <Bar dataKey="count" barSize={16} radius={[0, 999, 999, 0]}>
-                    {typeData.map((entry) => (
-                      <Cell key={entry.name} fill="#000000" />
+                  <Bar dataKey="count" barSize={16} radius={[0, 999, 999, 0]} stroke="#1f5757" strokeWidth={1.5}>
+                    {typeData.map((entry, idx) => (
+                      <Cell key={entry.name} fill={BAR_COLORS[idx % BAR_COLORS.length]} />
                     ))}
                   </Bar>
                 </BarChart>
