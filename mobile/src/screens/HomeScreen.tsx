@@ -24,6 +24,7 @@ interface HomeScreenProps {
   complaints: ComplaintItem[];
   refreshing: boolean;
   online: boolean;
+  connectionError?: string | null;
   onRefresh: () => void;
   onStartFiling: (categoryId?: string) => void;
   onOpenTracking: () => void;
@@ -35,6 +36,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   complaints,
   refreshing,
   online,
+  connectionError,
   onRefresh,
   onStartFiling,
   onOpenTracking,
@@ -83,9 +85,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {!online && (
         <View style={styles.offlineBanner}>
           <Feather name="wifi-off" size={14} color={Colors.primary700} />
-          <Text style={styles.offlineText}>
-            Backend unreachable. Open the Server tab to set your FastAPI LAN URL (e.g. http://192.168.x.x:8000/api).
-          </Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.offlineText}>
+              {connectionError
+                ? `Backend unreachable (${connectionError}). Tap Retry or open Server tab.`
+                : 'Backend unreachable. Open the Server tab to verify your FastAPI LAN URL.'}
+            </Text>
+          </View>
+          <Pressable onPress={onRefresh} style={styles.retryBtn}>
+            <Text style={styles.retryText}>RETRY</Text>
+          </Pressable>
         </View>
       )}
 
@@ -259,11 +268,21 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   offlineText: {
-    flex: 1,
     fontFamily: Fonts.monoRegular,
-    fontSize: 11,
+    fontSize: 10.5,
     color: Colors.primary700,
-    lineHeight: 16,
+    lineHeight: 15,
+  },
+  retryBtn: {
+    backgroundColor: Colors.primary500,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radii.badge,
+  },
+  retryText: {
+    fontFamily: Fonts.monoBold,
+    fontSize: 10,
+    color: Colors.white,
   },
   kpiRow: {
     flexDirection: 'row',

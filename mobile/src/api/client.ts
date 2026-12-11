@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import {
   AttachedProof,
   ComplaintItem,
@@ -11,24 +11,39 @@ import {
 
 const STORAGE_URL_KEY = 'sentinelgraph_mobile_api_url';
 
+function extractLanHost(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  let cleaned = raw.trim();
+  // Strip protocol if present (e.g. "http://10.141.144.46:8081/index.bundle?...")
+  cleaned = cleaned.replace(/^[a-zA-Z]+:\/\//, '');
+  const hostPort = cleaned.split('/')[0] || '';
+  const host = hostPort.split(':')[0]?.trim() || '';
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '10.0.2.2') {
+    return null;
+  }
+  // Ignore Expo tunnel hostnames since FastAPI isn't on exp.direct:8000
+  if (host.endsWith('.exp.direct') || host.endsWith('.ngrok.io') || host.endsWith('.ngrok-free.app')) {
+    return null;
+  }
+  return host;
+}
+
 /**
- * Extract the dev machine's LAN host IP directly from Expo Go / Metro (`hostUri`),
+ * Extract the dev machine's LAN host IP from Expo Go / Metro / EXPO_PUBLIC_API_URL,
  * e.g. "10.141.144.46:8081" -> "10.141.144.46".
- * This lets physical iOS and Android phones auto-connect without typing an IP.
  */
 export function getExpoHostIp(): string | null {
   const candidates = [
+    Constants.expoGoConfig?.debuggerHost,
     Constants.expoConfig?.hostUri,
     (Constants as any).manifest2?.extra?.expoGo?.debuggerHost,
     (Constants as any).manifest?.debuggerHost,
+    NativeModules?.SourceCode?.scriptURL,
+    process.env.EXPO_PUBLIC_API_URL,
   ];
   for (const raw of candidates) {
-    if (typeof raw === 'string' && raw.trim()) {
-      const host = raw.split(':')[0]?.trim();
-      if (host && host !== 'localhost' && host !== '127.0.0.1') {
-        return host;
-      }
-    }
+    const host = extractLanHost(raw);
+    if (host) return host;
   }
   return null;
 }
@@ -38,6 +53,9 @@ export function getDefaultApiBaseUrl(): string {
     const expoHost = getExpoHostIp();
     if (expoHost) {
       return `http://${expoHost}:8000/api`;
+    }
+    if (process.env.EXPO_PUBLIC_API_URL) {
+      return process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '');
     }
   }
   if (Platform.OS === 'android') {
@@ -54,7 +72,6 @@ export async function loadApiBaseUrl(): Promise<string> {
     const saved = await AsyncStorage.getItem(STORAGE_URL_KEY);
     if (saved && saved.trim()) {
       const trimmed = saved.trim().replace(/\/+$/, '');
-      // If a real LAN host is now available via Expo Go, upgrade stale localhost/10.0.2.2 defaults automatically
       const expoHost = Platform.OS !== 'web' ? getExpoHostIp() : null;
       const isLoopbackSaved =
         trimmed.includes('://localhost:') ||
@@ -93,17 +110,44 @@ export async function saveApiBaseUrl(url: string): Promise<string> {
   return cleaned;
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 8000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const baseUrl = await loadApiBaseUrl();
-  const res = await fetch(`${baseUrl}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-User-Id': 'mobile_customer',
-      'X-User-Role': 'INVESTIGATOR',
-      ...(init?.headers || {}),
-    },
-  });
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-User-Id': 'mobile_customer',
+    'X-User-Role': 'INVESTIGATOR',
+    ...(init?.headers || {}),
+  };
+
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(`${baseUrl}${path}`, { ...init, headers });
+  } catch (err) {
+    // If a stale saved URL failed, auto-retry once against the freshly detected LAN URL
+    const autoUrl = getDefaultApiBaseUrl();
+    if (autoUrl && autoUrl !== baseUrl) {
+      try {
+        res = await fetchWithTimeout(`${autoUrl}${path}`, { ...init, headers });
+        cachedBaseUrl = autoUrl;
+      } catch (err2) {
+        const msg = err2 instanceof Error ? err2.message : String(err2);
+        throw new Error(`${autoUrl}${path} — ${msg}`);
+      }
+    } else {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(`${baseUrl}${path} — ${msg}`);
+    }
+  }
 
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;

@@ -46,6 +46,7 @@ export default function App() {
   const [complaints, setComplaints] = useState<ComplaintItem[]>([]);
   const [selectedComplaint, setSelectedComplaint] = useState<ComplaintItem | null>(null);
   const [online, setOnline] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const syncData = useCallback(async () => {
@@ -53,10 +54,12 @@ export default function App() {
     try {
       await mobileApi.getHealth();
       setOnline(true);
+      setConnectionError(null);
       const res = await mobileApi.listComplaints({ limit: 50 });
       setComplaints(res.items || []);
-    } catch {
+    } catch (err) {
       setOnline(false);
+      setConnectionError(err instanceof Error ? err.message : String(err));
     } finally {
       setRefreshing(false);
     }
@@ -102,6 +105,7 @@ export default function App() {
             complaints={complaints}
             refreshing={refreshing}
             online={online}
+            connectionError={connectionError}
             onRefresh={syncData}
             onStartFiling={handleStartFiling}
             onOpenTracking={() => setActiveTab('track')}

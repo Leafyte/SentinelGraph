@@ -15,4 +15,13 @@ if [ "$NODE_MAJOR" -lt 22 ]; then
   fi
 fi
 
+# Auto-inject the Mac's active LAN IP so Expo Go on physical phones always knows the FastAPI backend URL
+if [ -z "$EXPO_PUBLIC_API_URL" ]; then
+  LAN_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2; exit}')
+  if [ -n "$LAN_IP" ]; then
+    export EXPO_PUBLIC_API_URL="http://${LAN_IP}:8000/api"
+    echo "[SentinelGraph Mobile] Backend API URL auto-set to $EXPO_PUBLIC_API_URL"
+  fi
+fi
+
 exec ./node_modules/.bin/expo "$@"
