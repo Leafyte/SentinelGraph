@@ -1,6 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Play, Download } from 'lucide-react';
+import { Play, Download, ArrowRight } from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+  ResponsiveContainer,
+  Cell,
+} from 'recharts';
 import { apiClient } from '../api/client';
 import { NetworkGraphView } from '../components/NetworkGraphView';
 import { formatDateTime } from '../labels';
@@ -27,8 +37,61 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any | null>(null);
   const [timeline, setTimeline] = useState<any | null>(null);
-  const [subTab, setSubTab] = useState<'graph' | 'paths' | 'timeline'>('graph');
+  const [subTab, setSubTab] = useState<'swimlanes' | 'burst' | 'graph' | 'paths' | 'timeline'>('swimlanes');
   const [sampleTxns, setSampleTxns] = useState<any[]>([]);
+
+  // Build horizontal hop swimlane columns from reconstructed paths
+  const hopLanes = useMemo(() => {
+    if (!result?.paths?.length) return [];
+    const byHop: Record<number, Record<string, { account: string; amount: number; paths: number }>> = {};
+    for (const p of result.paths) {
+      const amt = Number(p.amount_attributed || 0);
+      const chain: string[] = p.account_path || [];
+      chain.forEach((acc, hopIdx) => {
+        byHop[hopIdx] ??= {};
+        if (!byHop[hopIdx][acc]) {
+          byHop[hopIdx][acc] = { account: acc, amount: 0, paths: 0 };
+        }
+        byHop[hopIdx][acc].amount += amt;
+        byHop[hopIdx][acc].paths += 1;
+      });
+    }
+    const labels = ['Hop 0 · Origin', 'Hop 1 · Mule Hub', 'Hop 2 · Layering', 'Hop 3 · Dispersion', 'Hop 4+ · Exit'];
+    const bgs = ['bg-[#c2dcff]', 'bg-[#fce2e8]', 'bg-[#edcbf6]', 'bg-[#d8c7fa]', 'bg-[#c2ffe1]'];
+    return Object.keys(byHop)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .map((hop) => ({
+        hop,
+        title: labels[Math.min(hop, labels.length - 1)],
+        bg: bgs[hop % bgs.length],
+        nodes: Object.values(byHop[hop]).sort((a, b) => b.amount - a.amount),
+      }));
+  }, [result]);
+
+  // Build credit (+)/debit (-) burst chart from chronological timeline events
+  const burstData = useMemo(() => {
+    const events: any[] = timeline?.events || [];
+    const focusAcc = result?.origin_transaction?.receiver_account_id || accountId;
+    return events
+      .filter((ev) => ev.amount !== undefined && ev.amount !== null && Number(ev.amount) > 0)
+      .slice(-24)
+      .map((ev, idx) => {
+        const amt = Number(ev.amount);
+        const isOut =
+          ev.direction === 'OUTGOING' ||
+          ev.event_type === 'OUTGOING_TRANSFER' ||
+          (focusAcc && ev.sender_account_id === focusAcc);
+        return {
+          idx: idx + 1,
+          label: ev.timestamp ? String(ev.timestamp).slice(11, 16) : `#${idx + 1}`,
+          signed: isOut ? -amt : amt,
+          absAmount: amt,
+          direction: isOut ? 'OUTFLOW' : 'INFLOW',
+          txn: ev.txn_id || ev.title || `Event ${idx + 1}`,
+        };
+      });
+  }, [timeline, result, accountId]);
 
   useEffect(() => {
     apiClient
@@ -265,23 +328,124 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ['graph', 'Interactive Flow Graph'],
-                ['paths', `Reconstructed Paths (${result.paths.length})`],
-                ['timeline', `Chronological Timeline (${timeline?.total_events ?? 0})`],
+                ['swimlanes', `Hop Swimlanes (${hopLanes.length})`],
+                ['burst', `In/Out Burst Chart (${burstData.length})`],
+                ['graph', 'Radial Flow Graph'],
+                ['paths', `Paths (${result.paths.length})`],
+                ['timeline', `Timeline (${timeline?.total_events ?? 0})`],
               ] as const
             ).map(([k, lbl]) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setSubTab(k)}
-                className={`px-4 py-1.5 rounded-full border-2 border-black font-mono text-xs font-bold uppercase ${
-                  subTab === k ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'
+                className={`px-4 py-1.5 rounded-full border-2 border-[#1f5757] font-mono text-xs font-bold uppercase transition-colors ${
+                  subTab === k ? 'bg-[#1f5757] text-[#5cfbb0]' : 'bg-white text-[#1f5757] hover:bg-[#c2f6ff]'
                 }`}
               >
                 {lbl}
               </button>
             ))}
           </div>
+
+          {subTab === 'swimlanes' && (
+            <div className="brutal-card p-5 space-y-4">
+              {hopLanes.length === 0 ? (
+                <div className="p-8 text-center font-mono text-xs">NO MULTI-HOP PATHS RECONSTRUCTED.</div>
+              ) : (
+                <div className="flex items-stretch gap-3 overflow-x-auto pb-2">
+                  {hopLanes.map((lane, lIdx) => (
+                    <React.Fragment key={lane.hop}>
+                      <div className="min-w-[210px] flex-1 rounded-3xl border-2 border-[#1f5757] bg-white overflow-hidden flex flex-col">
+                        <div className={`px-3.5 py-2.5 border-b-2 border-[#1f5757] ${lane.bg} flex items-center justify-between`}>
+                          <span className="font-display text-xs font-bold uppercase">{lane.title}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0] font-mono text-[10px] font-bold">
+                            {lane.nodes.length}
+                          </span>
+                        </div>
+                        <div className="p-3 space-y-2 flex-1">
+                          {lane.nodes.slice(0, 8).map((n) => (
+                            <div
+                              key={n.account}
+                              className="p-2.5 rounded-2xl border-2 border-[#1f5757] bg-[#f8faff] space-y-1"
+                            >
+                              <div className="font-mono text-xs font-bold truncate" title={n.account}>
+                                {n.account}
+                              </div>
+                              <div className="flex items-center justify-between font-mono text-[10px]">
+                                <span className="px-2 py-0.5 rounded-full bg-[#5cfbb0] border border-[#1f5757] font-bold tabular-nums">
+                                  ₹{Math.round(n.amount).toLocaleString('en-IN')}
+                                </span>
+                                <span className="opacity-75">{n.paths} path{n.paths === 1 ? '' : 's'}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      {lIdx < hopLanes.length - 1 && (
+                        <div className="flex items-center justify-center shrink-0">
+                          <span className="h-8 w-8 rounded-full border-2 border-[#1f5757] bg-[#5cfbb0] flex items-center justify-center shadow-brutal-sm">
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </div>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {subTab === 'burst' && (
+            <div className="brutal-card p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#1f5757] pb-2">
+                <h3 className="font-display text-sm font-bold uppercase">Credit / Debit Velocity Burst</h3>
+                <div className="flex items-center gap-2 font-mono text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#5cfbb0]">▲ INFLOW</span>
+                  <span className="px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8]">▼ OUTFLOW</span>
+                </div>
+              </div>
+              {burstData.length === 0 ? (
+                <div className="h-56 flex items-center justify-center font-mono text-xs">
+                  NO TIMELINE TRANSFERS AVAILABLE FOR BURST CHART.
+                </div>
+              ) : (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={burstData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+                      <XAxis dataKey="label" stroke="#1f5757" fontSize={10} tickLine={false} />
+                      <YAxis
+                        stroke="#1f5757"
+                        fontSize={10}
+                        tickLine={false}
+                        tickFormatter={(v) => `₹${Math.abs(Math.round(v / 1000))}k`}
+                      />
+                      <ReferenceLine y={0} stroke="#1f5757" strokeWidth={2} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#FFFFFF',
+                          border: '2px solid #1f5757',
+                          borderRadius: '14px',
+                          boxShadow: '3px 3px 0px #1f5757',
+                          fontSize: '11px',
+                          color: '#1f5757',
+                        }}
+                        formatter={(_v: any, _n: any, props: any) => [
+                          `${props?.payload?.direction} · ₹${Number(props?.payload?.absAmount || 0).toLocaleString('en-IN')}`,
+                          props?.payload?.txn || 'Transfer',
+                        ]}
+                      />
+                      <Bar dataKey="signed" barSize={20} radius={[6, 6, 6, 6]} stroke="#1f5757" strokeWidth={1.5}>
+                        {burstData.map((entry, idx) => (
+                          <Cell key={`burst-${idx}`} fill={entry.signed >= 0 ? '#5cfbb0' : '#fce2e8'} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+          )}
 
           {subTab === 'graph' && (
             <div className="brutal-card p-5 space-y-4">

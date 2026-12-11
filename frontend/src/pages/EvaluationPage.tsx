@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Play } from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
 import { apiClient, isOffline, subscribeOffline } from '../api/client';
 import { EvaluationMetric } from '../types';
 import { RiskAnomalyPage } from './RiskAnomalyPage';
@@ -185,20 +194,55 @@ export const EvaluationPage: React.FC = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs"><div className="rounded-xl border-2 border-black p-3"><b>True positives</b><div>{m?.filing.confusion.true_positives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>False positives</b><div>{m?.filing.confusion.false_positives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>False negatives</b><div>{m?.filing.confusion.false_negatives}</div></div><div className="rounded-xl border-2 border-black p-3"><b>True negatives</b><div>{m?.filing.confusion.true_negatives}</div></div></div>
           </section>
 
-          {/* 4-Stage Ablation Comparison Table */}
+          {/* 4-Stage Ablation Grouped Bar Chart + Comparison Table */}
           {activeAblation && activeAblation.stages?.length > 0 && (
             <section className="brutal-card overflow-hidden">
-              <div className="px-5 py-3.5 bg-black text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="px-5 py-3.5 bg-[#1f5757] text-white flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-sm font-bold uppercase">
                     4-Stage Ablation on Identical Held-Out Alerts
                   </h2>
-                  <p className="font-mono text-[10px] opacity-85">
+                  <p className="font-mono text-[10px] text-[#c2f6ff]">
                     {activeAblation.dataset} · {activeAblation.split} · {activeAblation.cases_per_stage} alerts/stage ·
                     LLM={activeAblation.llm_provider} ({activeAblation.runtime_seconds}s)
                   </p>
                 </div>
               </div>
+
+              {/* Grouped Bar Chart */}
+              <div className="p-5 border-b-2 border-[#1f5757] bg-[#f8faff]">
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={activeAblation.stages.map((s: any, idx: number) => ({
+                        stage: `S${idx + 1}: ${s.mode === 'rules_only' ? 'Rules' : s.mode === 'ml_no_llm' ? 'ML Only' : s.mode === 'full_ai_no_gate' ? 'Full AI' : 'AI + Gate'}`,
+                        detF1: Math.round(Number(s.detection_f1 || 0) * 1000) / 10,
+                        filingF1: Math.round(Number(s.filing_f1 || 0) * 1000) / 10,
+                        caughtPct: Math.round(Number(s.hallucination_catch_rate || 0) * 1000) / 10,
+                      }))}
+                      margin={{ top: 8, right: 20, left: 0, bottom: 5 }}
+                    >
+                      <XAxis dataKey="stage" stroke="#1f5757" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#1f5757" fontSize={10} domain={[0, 100]} unit="%" tickLine={false} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#FFFFFF',
+                          border: '2px solid #1f5757',
+                          borderRadius: '14px',
+                          boxShadow: '3px 3px 0px #1f5757',
+                          fontSize: '11px',
+                          color: '#1f5757',
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', fontFamily: 'Comic Relief, monospace' }} />
+                      <Bar dataKey="detF1" name="Detection F1 (%)" fill="#c2cdff" stroke="#1f5757" strokeWidth={1.5} radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="filingF1" name="Filing F1 (%)" fill="#5cfbb0" stroke="#1f5757" strokeWidth={1.5} radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="caughtPct" name="Hallucinations Caught (%)" fill="#1f5757" stroke="#1f5757" strokeWidth={1.5} radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead>

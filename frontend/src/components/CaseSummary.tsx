@@ -1,24 +1,65 @@
-import React from 'react';
-import { Clock, AlertTriangle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Clock, AlertTriangle, Check, X } from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+  ResponsiveContainer,
+  Cell,
+} from 'recharts';
 import { InvestigationCaseDetail } from '../types';
 import { NetworkGraphView } from './NetworkGraphView';
 import { AiSourceBadge } from './AiSourceBadge';
+import { RiskRadialGauge } from './VisualWidgets';
 import { TIER_LABEL } from '../labels';
 
+const shortFeatureLabel = (feat: string): string =>
+  feat
+    .replace(/_/g, ' ')
+    .replace(/\b(ratio|score|count|amount|total)\b/gi, (m) => m.toLowerCase())
+    .replace(/^\w/, (c) => c.toUpperCase())
+    .slice(0, 24);
+
+const shortClaimTag = (c: any): { title: string; metric: string } => {
+  const firstAssertion = (c.assertions || [])[0];
+  const cat = String(c.category || 'fact').toUpperCase();
+  if (firstAssertion && firstAssertion.metric) {
+    const val = firstAssertion.value;
+    const formatted =
+      typeof val === 'number'
+        ? Math.abs(val) >= 1000
+          ? `₹${Math.round(val).toLocaleString('en-IN')}`
+          : Number.isInteger(val)
+            ? String(val)
+            : val.toFixed(2)
+        : String(val ?? '');
+    return {
+      title: String(firstAssertion.metric).replace(/_/g, ' ').slice(0, 18),
+      metric: formatted || cat,
+    };
+  }
+  return {
+    title: cat,
+    metric: `${c.evidence_ids?.length ?? 0} rec`,
+  };
+};
+
 /**
- * AI-First Case Summary:
- * - Recommendation + Tier + AI Confidence + File-By Date (7 working days) + Provenance badge
- * - Top-5 SHAP plain-English risk drivers (ML Model)
- * - Corroboration safety downgrade notice when applied
- * - Ledger-verified facts (Deterministic Fact Checker)
- * - What the AI was unsure about (uncertainty_notes)
+ * Visual-First Decision Cockpit:
+ * 1. Radial Risk & Confidence Gauge + Decision Card (left) + 2-Hop Money Graph (right)
+ * 2. SHAP Diverging Bar Chart (left) + Click-to-Inspect Fact-Check Tile Matrix (right)
+ * 3. Compact Red-Flag & Uncertainty Chips (zero prose walls)
  */
 export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ caseData }) => {
+  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
+
   const report = caseData.sar_narrative_json || {};
   const decision = report.filing_decision || {};
   const verification = report.verification || {};
   const claims: any[] = report.claims || [];
-  const claimStatus: Record<string, string> = Object.fromEntries(claims.map((c) => [c.claim_id, c.status]));
   const isStr = decision.decision === 'FILE_STR';
   const blocked = verification.approval_status === 'BLOCKED_UNVERIFIED_CLAIMS';
   const grounds: any[] = report.grounds_of_suspicion || [];
@@ -28,9 +69,15 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
     feature: string;
     plain_english?: string;
     shap_value?: number;
-    direction?: string;
     value?: number;
   }> = report.shap_top_reasons || caseData.reasoning_json?.shap_top_reasons || [];
+
+  const shapChartData = shapReasons.slice(0, 6).map((r) => ({
+    name: shortFeatureLabel(r.feature),
+    delta: Number((r.shap_value ?? 0).toFixed(3)),
+    observed: r.value !== undefined ? Number(r.value).toFixed(2) : '—',
+    detail: r.plain_english || r.feature,
+  }));
 
   const uncertaintyNotes: string[] = Array.from(
     new Set([
@@ -52,266 +99,290 @@ export const CaseSummary: React.FC<{ caseData: InvestigationCaseDetail }> = ({ c
     decision.decision_mode ||
     'fallback';
 
+  const selectedClaim = claims.find((c) => c.claim_id === selectedClaimId) || null;
+
   if (!decision.decision) {
     return (
-      <div className="p-6 brutal-card text-sm font-mono">
-        This case has no structured AI summary yet. Inspect “STR draft” or “Audit”.
+      <div className="p-6 brutal-card text-xs font-mono text-center">
+        NO STRUCTURED AI DECISION RECORDED YET.
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      {/* Recommendation Banner */}
-      <div
-        className={`p-6 rounded-3xl border-2 border-[#1f5757] shadow-brutal ${
-          isStr ? 'bg-[#1f5757] text-white' : 'bg-[#d9f4cd] text-[#1f5757]'
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* HERO ROW: Radial Decision Gauge + Live 2-Hop Money Graph */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Left: Decision & Radial Gauge */}
+        <section
+          className={`lg:col-span-4 rounded-3xl border-2 border-[#1f5757] shadow-brutal p-5 flex flex-col justify-between gap-4 ${
+            isStr ? 'bg-[#1f5757] text-white' : 'bg-[#d9f4cd] text-[#1f5757]'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span
               className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border-2 ${
-                isStr ? 'border-[#5cfbb0] bg-[#5cfbb0] text-[#1f5757]' : 'border-[#1f5757] bg-[#1f5757] text-[#5cfbb0]'
+                isStr
+                  ? 'border-[#5cfbb0] bg-[#5cfbb0] text-[#1f5757]'
+                  : 'border-[#1f5757] bg-[#1f5757] text-[#5cfbb0]'
               }`}
             >
-              {isStr ? 'ACTION: FILE STR' : 'ACTION: NO FILE'}
-            </span>
-            {decision.tier && (
-              <span
-                className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border-2 ${
-                  isStr ? 'border-[#c2f6ff] bg-[#c2f6ff] text-[#1f5757]' : 'border-[#1f5757] bg-white text-[#1f5757]'
-                }`}
-              >
-                {TIER_LABEL[decision.tier] ?? decision.tier}
-              </span>
-            )}
-            <span
-              className={`font-mono text-[11px] font-bold uppercase px-3 py-0.5 rounded-full border-2 tabular-nums ${
-                isStr ? 'border-[#c2dcff] bg-[#c2dcff] text-[#1f5757]' : 'border-[#1f5757] bg-[#c2dcff] text-[#1f5757]'
-              }`}
-            >
-              AI CONFIDENCE: {aiConfidence}%
+              {isStr ? 'FILE STR' : 'NO FILE'}
             </span>
             <AiSourceBadge mode={filingMode} inverted={isStr} />
           </div>
 
-          {fileByDate && (
-            <span
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase px-3.5 py-1 rounded-full border-2 border-[#1f5757] bg-[#fce2e8] text-[#1f5757]"
-            >
-              <Clock className="h-3.5 w-3.5" />
-              FILE BY {fileByDate} (7 WORKING DAYS)
-            </span>
-          )}
-        </div>
-
-        <h3 className="font-display text-lg font-bold uppercase tracking-tight mt-3">
-          {isStr ? 'Recommendation: File STR with FIU-IND' : 'Recommendation: Do not file — close with written memo'}
-        </h3>
-        {decision.recommended_action && (
-          <p className="text-sm mt-1 opacity-90">{decision.recommended_action}</p>
-        )}
-        {decision.downgraded_by_corroboration_rule && (
-          <div className="mt-3 p-3 rounded-2xl border-2 border-dashed border-current font-mono text-xs">
-            <strong>[CORROBORATION SAFETY CHECK]</strong>{' '}
-            {decision.downgrade_reason ||
-              'ML recommended filing, but the deterministic corroboration rule downgraded to NO_FILE due to insufficient corroborated ledger red flags.'}
+          <div className="rounded-3xl border-2 border-[#1f5757] bg-white p-3 text-[#1f5757]">
+            <RiskRadialGauge
+              score={caseData.final_risk_score}
+              confidencePct={aiConfidence}
+              band={caseData.final_risk_band}
+            />
           </div>
-        )}
-      </div>
 
-      {/* Top-5 SHAP Plain-English Risk Drivers */}
-      {shapReasons.length > 0 && (
-        <section className="brutal-card p-6 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2.5">
-            <div>
-              <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
-                Top reasons driving risk score (SHAP explanations)
-              </h3>
-              <p className="font-mono text-[11px] opacity-80">
-                Additive per-feature contributions from the supervised ML risk model
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold tabular-nums px-3 py-0.5 rounded-full border-2 border-black">
-                SCORE {Math.round(caseData.final_risk_score)} / 100
-              </span>
-              <AiSourceBadge mode="ml" label="ML MODEL" />
-            </div>
-          </div>
-          <ul className="space-y-2">
-            {shapReasons.slice(0, 5).map((r, i) => {
-              const delta = Number(r.shap_value ?? 0);
-              const positive = delta >= 0;
-              return (
-                <li
-                  key={`${r.feature}-${i}`}
-                  className={`p-3 rounded-2xl border-2 border-[#1f5757] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs ${
-                    positive ? 'bg-[#edcbf6]/35' : 'bg-[#c2ffe1]/45'
-                  }`}
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span
-                      className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-[#1f5757] flex items-center justify-center shrink-0 ${
-                        positive ? 'bg-[#fce2e8] text-[#1f5757]' : 'bg-[#5cfbb0] text-[#1f5757]'
-                      }`}
-                    >
-                      {positive ? '+' : '−'}
-                    </span>
-                    <div>
-                      <div className="font-medium leading-snug">
-                        {r.plain_english || r.feature.replace(/_/g, ' ')}
-                      </div>
-                      <div className="font-mono text-[10px] opacity-75">
-                        feature: {r.feature}
-                        {r.value !== undefined ? ` = ${Number(r.value).toFixed(2)}` : ''}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-white shrink-0 self-start sm:self-center">
-                    {positive ? '+' : ''}
-                    {delta.toFixed(3)} log-odds
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* Grounds + Ledger-verified facts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="brutal-card p-6 space-y-3.5">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2.5">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
-              {isStr ? 'Grounds of suspicion' : 'Reasons for closure'}
-            </h3>
-            <div className="flex items-center gap-1.5">
-              <AiSourceBadge mode={report.mode || filingMode} />
-              <span className="font-mono text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full border border-black">
-                {isStr ? grounds.length : (decision.reasons || []).length}
-              </span>
-            </div>
-          </div>
-          <ul className="space-y-2.5">
-            {isStr
-              ? grounds.map((g, i) => {
-                  const ok = !g.claim_id || claimStatus[g.claim_id] === 'VERIFIED';
-                  return (
-                    <li key={i} className="flex items-start gap-2.5 text-sm leading-snug">
-                      <span
-                        className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-black flex items-center justify-center shrink-0 ${
-                          ok ? 'bg-white text-black' : 'bg-black text-white'
-                        }`}
-                      >
-                        {ok ? '✓' : '✕'}
-                      </span>
-                      <span>{g.description}</span>
-                    </li>
-                  );
-                })
-              : (decision.reasons || []).map((r: string, i: number) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm leading-snug">
-                    <span className="mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-black bg-white text-black flex items-center justify-center shrink-0">
-                      ✓
-                    </span>
-                    <span>{r}</span>
-                  </li>
-                ))}
-          </ul>
-        </section>
-
-        <section className="brutal-card p-6 space-y-3.5">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2.5">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider">Ledger-verified facts</h3>
-            <div className="flex items-center gap-1.5">
-              <AiSourceBadge mode="deterministic" label="FACT CHECKER" />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {decision.tier && (
+                <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#c2f6ff] text-[#1f5757]">
+                  {TIER_LABEL[decision.tier] ?? decision.tier}
+                </span>
+              )}
+              {fileByDate && (
+                <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#fce2e8] text-[#1f5757]">
+                  <Clock className="h-3 w-3" />
+                  DUE {fileByDate}
+                </span>
+              )}
               <span
-                className={`font-mono text-[11px] font-bold tabular-nums px-3 py-0.5 rounded-full border-2 border-[#1f5757] ${
-                  blocked ? 'bg-[#fce2e8] text-[#1f5757]' : 'bg-[#5cfbb0] text-[#1f5757]'
+                className={`font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] text-[#1f5757] ${
+                  blocked ? 'bg-[#fce2e8]' : 'bg-[#5cfbb0]'
                 }`}
               >
                 {verification.verified_claims ?? 0}/{verification.total_claims ?? 0} VERIFIED
               </span>
             </div>
+
+            {decision.downgraded_by_corroboration_rule && (
+              <div className="px-3 py-1.5 rounded-2xl border border-dashed border-current font-mono text-[10px] font-bold uppercase">
+                [DOWNGRADED BY CORROBORATION POLICY]
+              </div>
+            )}
           </div>
-          <ul className="space-y-2.5">
-            {claims.map((c) => {
-              const ok = c.status === 'VERIFIED';
-              return (
-                <li key={c.claim_id} className="flex items-start gap-2.5 text-sm leading-snug">
-                  <span
-                    className={`mt-0.5 h-5 w-5 rounded-full font-mono text-[10px] font-bold border-2 border-[#1f5757] flex items-center justify-center shrink-0 ${
-                      ok ? 'bg-[#5cfbb0] text-[#1f5757]' : 'bg-[#fce2e8] text-[#1f5757]'
-                    }`}
-                  >
-                    {ok ? '✓' : '✕'}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <span>{c.text}</span>
-                    <span className="ml-2 font-mono text-[10px] font-bold px-2 py-0.5 rounded-full border border-black">
-                      {c.evidence_ids?.length ?? 0} rec
-                    </span>
-                    {!ok &&
-                      (c.verification_notes || []).map((n: string, i: number) => (
-                        <span
-                          key={i}
-                          className="block font-mono text-xs font-bold bg-black text-white px-3 py-1 rounded-xl mt-1"
-                        >
-                          [!] {n}
-                        </span>
-                      ))}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          {blocked && (
-            <div className="px-4 py-2.5 rounded-2xl border-2 border-black bg-black text-white font-mono text-xs">
-              [APPROVAL BLOCKED] One or more claims failed deterministic ledger verification. Approve is disabled.
+        </section>
+
+        {/* Right: Interactive 2-Hop Money Graph */}
+        <section className="lg:col-span-8 brutal-card p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-sm font-bold uppercase tracking-wide">
+              2-Hop Money Trail
+            </h3>
+            <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-[#1f5757] bg-[#c2cdff]">
+              HOVER NODES · ARROW = ₹ VOLUME
+            </span>
+          </div>
+          {graphData.nodes?.length > 0 ? (
+            <NetworkGraphView graphData={graphData} />
+          ) : (
+            <div className="flex-1 min-h-[240px] flex items-center justify-center rounded-2xl border-2 border-dashed border-[#1f5757]/50 font-mono text-xs">
+              NO 2-HOP GRAPH NODES FOR THIS ACCOUNT.
             </div>
           )}
         </section>
       </div>
 
-      {/* What the AI was unsure about */}
-      <section className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#fce2e8]/55 p-5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2">
-          <h3 className="font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            What the AI was unsure about
-          </h3>
-          <AiSourceBadge mode={caseData.reasoning_json?.mode || report.mode || 'fallback'} />
-        </div>
-        {uncertaintyNotes.length > 0 ? (
-          <ul className="list-disc pl-5 space-y-1 text-xs font-mono">
-            {uncertaintyNotes.map((note, idx) => (
-              <li key={idx}>{note}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs font-mono opacity-80">
-            No additional uncertainty flags recorded; note that external PEP/sanctions screening uses mocked data and
-            human review is still required before FIU-IND filing.
-          </p>
-        )}
-      </section>
-
-      {/* Money Flow Network Preview */}
-      {graphData.nodes?.length > 0 && (
-        <section className="brutal-card p-6 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2.5">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
-              Money-flow network (2-hop preview)
-            </h3>
-            <span className="font-mono text-[11px] px-3 py-0.5 rounded-full border border-black">
-              ARROW WIDTH = INR VOLUME · FULL TRACE IN “MONEY TRAIL” TAB
-            </span>
+      {/* MIDDLE ROW: SHAP Diverging Bar Chart + Clickable Fact-Check Matrix */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left: SHAP Diverging Bars */}
+        <section className="lg:col-span-6 brutal-card p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#1f5757] pb-2">
+            <h3 className="font-display text-sm font-bold uppercase">ML Risk Drivers (SHAP)</h3>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#c2ffe1] border border-[#1f5757]">
+                ← Benign
+              </span>
+              <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#fce2e8] border border-[#1f5757]">
+                Risk →
+              </span>
+              <AiSourceBadge mode="ml" label="ML MODEL" />
+            </div>
           </div>
-          <NetworkGraphView graphData={graphData} />
+
+          {shapChartData.length > 0 ? (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={shapChartData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
+                >
+                  <XAxis type="number" stroke="#1f5757" fontSize={10} tickLine={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={145}
+                    stroke="#1f5757"
+                    fontSize={10}
+                    tickLine={false}
+                  />
+                  <ReferenceLine x={0} stroke="#1f5757" strokeWidth={2} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(194, 246, 255, 0.35)' }}
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      border: '2px solid #1f5757',
+                      borderRadius: '14px',
+                      boxShadow: '3px 3px 0px #1f5757',
+                      fontSize: '11px',
+                      color: '#1f5757',
+                    }}
+                    formatter={(val: any, _name: any, props: any) => [
+                      `${Number(val) >= 0 ? '+' : ''}${Number(val).toFixed(3)} log-odds (obs: ${props?.payload?.observed})`,
+                      'Impact',
+                    ]}
+                  />
+                  <Bar dataKey="delta" barSize={18} radius={[6, 6, 6, 6]} stroke="#1f5757" strokeWidth={1.5}>
+                    {shapChartData.map((entry, idx) => (
+                      <Cell
+                        key={`shap-${idx}`}
+                        fill={entry.delta >= 0 ? (idx % 2 === 0 ? '#fce2e8' : '#edcbf6') : '#5cfbb0'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-44 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#1f5757]/50 font-mono text-xs">
+              NO ML SHAP DRIVERS RECORDED.
+            </div>
+          )}
         </section>
-      )}
+
+        {/* Right: Clickable Fact-Check Tile Matrix */}
+        <section className="lg:col-span-6 brutal-card p-5 space-y-3 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#1f5757] pb-2">
+              <h3 className="font-display text-sm font-bold uppercase">Ledger Fact Matrix</h3>
+              <div className="flex items-center gap-1.5">
+                <AiSourceBadge mode="deterministic" label="FACT CHECKER" />
+                <span
+                  className={`font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full border-2 border-[#1f5757] ${
+                    blocked ? 'bg-[#fce2e8]' : 'bg-[#5cfbb0]'
+                  }`}
+                >
+                  {verification.verified_claims ?? 0}/{verification.total_claims ?? 0}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {claims.map((c) => {
+                const ok = c.status === 'VERIFIED';
+                const tag = shortClaimTag(c);
+                const active = selectedClaimId === c.claim_id;
+                return (
+                  <button
+                    key={c.claim_id}
+                    type="button"
+                    onClick={() => setSelectedClaimId(active ? null : c.claim_id)}
+                    className={`p-2.5 rounded-2xl border-2 border-[#1f5757] text-left transition-all ${
+                      active ? 'shadow-brutal-sm -translate-y-0.5 ring-2 ring-[#1f5757]' : ''
+                    } ${ok ? 'bg-[#c2ffe1]/65 hover:bg-[#5cfbb0]/70' : 'bg-[#fce2e8] hover:bg-[#edcbf6]'}`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[9px] font-bold uppercase truncate opacity-80">
+                        {tag.title}
+                      </span>
+                      <span
+                        className={`h-4 w-4 rounded-full border border-[#1f5757] flex items-center justify-center shrink-0 ${
+                          ok ? 'bg-[#5cfbb0]' : 'bg-[#1f5757] text-white'
+                        }`}
+                      >
+                        {ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
+                      </span>
+                    </div>
+                    <div className="font-mono text-sm font-bold tabular-nums truncate mt-1">
+                      {tag.metric}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Click-to-Inspect Drawer */}
+          {selectedClaim ? (
+            <div className="p-3 rounded-2xl border-2 border-[#1f5757] bg-[#c2f6ff]/50 font-mono text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold uppercase">{selectedClaim.claim_id} · {selectedClaim.status}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedClaimId(null)}
+                  className="text-[10px] underline font-bold"
+                >
+                  Close
+                </button>
+              </div>
+              <p className="font-sans text-xs">{selectedClaim.text}</p>
+              {(selectedClaim.evidence_ids || []).length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {selectedClaim.evidence_ids.slice(0, 8).map((id: string) => (
+                    <span key={id} className="px-2 py-0.5 rounded-full bg-[#1f5757] text-[#5cfbb0] text-[10px]">
+                      {id}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="font-mono text-[10px] uppercase opacity-75 text-center pt-1">
+              CLICK ANY TILE TO INSPECT LEDGER PROOF &amp; TXN IDS
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* BOTTOM COMPACT SIGNAL CHIPS (Red Flags + Uncertainty) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="brutal-card p-4 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#1f5757] text-[#5cfbb0]">
+            {isStr ? `FLAGS (${grounds.length})` : `CLOSURE (${(decision.reasons || []).length})`}
+          </span>
+          {(isStr ? grounds.map((g) => g.code || g.description) : decision.reasons || [])
+            .slice(0, 6)
+            .map((label: string, i: number) => (
+              <span
+                key={i}
+                title={label}
+                className={`font-mono text-[11px] font-bold px-3 py-1 rounded-full border border-[#1f5757] max-w-[260px] truncate ${
+                  isStr ? 'bg-[#edcbf6]/75' : 'bg-[#d9f4cd]'
+                }`}
+              >
+                {label}
+              </span>
+            ))}
+        </div>
+
+        <div className="rounded-3xl border-2 border-[#1f5757] shadow-brutal bg-[#fce2e8]/55 p-4 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#1f5757] text-[#fce2e8]">
+            <AlertTriangle className="h-3 w-3" /> GAPS ({uncertaintyNotes.length || 1})
+          </span>
+          {(uncertaintyNotes.length > 0
+            ? uncertaintyNotes
+            : ['Mock PEP/sanctions feed — human review required']
+          )
+            .slice(0, 4)
+            .map((u, i) => (
+              <span
+                key={i}
+                title={u}
+                className="font-mono text-[11px] px-3 py-1 rounded-full border border-[#1f5757] bg-white max-w-[280px] truncate"
+              >
+                {u}
+              </span>
+            ))}
+        </div>
+      </div>
     </div>
   );
 };
