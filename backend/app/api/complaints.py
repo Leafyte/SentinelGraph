@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.agents.auditing import GENESIS_HASH, entry_hash
 from app.db.models import (
+    Account,
+    Alert,
     AuditLog,
     Complaint,
     ComplaintTransactionLink,
@@ -68,6 +70,98 @@ def _compute_receipt_hash(complaint: Complaint, txn_id: Optional[str]) -> str:
         ]
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def ensure_alert_for_complaint(
+    db: Session,
+    comp: Complaint,
+    meta: Optional[Dict[str, Any]] = None,
+    txn: Optional[Transaction] = None,
+) -> Alert:
+    """Create (or return existing) AML Alert row for a customer-filed mobile complaint."""
+    alert_id = f"ALT_CMP_{comp.complaint_id.replace('CMP_', '')}"
+    existing = db.query(Alert).filter(Alert.alert_id == alert_id).first()
+    if existing:
+        return existing
+
+    parsed_meta, clean_desc = _decode_description(comp.description)
+    m = meta if meta is not None else parsed_meta
+
+    if txn is None:
+        link = (
+            db.query(ComplaintTransactionLink)
+            .filter(ComplaintTransactionLink.complaint_id == comp.complaint_id)
+            .first()
+        )
+        if link:
+            txn = db.query(Transaction).filter(Transaction.txn_id == link.txn_id).first()
+
+    category = (m.get("category") or "UPI_FRAUD").upper()
+    complainant_name = m.get("complainant_name") or comp.created_by or "Customer"
+    counterparty = (txn.receiver_account_id if txn else None) or m.get("counterparty_account_id")
+    target_account = counterparty or comp.complainant_account_id
+    entity_type = "ACCOUNT" if target_account else "COMPLAINT"
+    entity_id = target_account or comp.complaint_id
+
+    customer_id = None
+    if target_account:
+        acc_row = db.query(Account).filter(Account.account_id == target_account).first()
+        if acc_row:
+            customer_id = acc_row.customer_id
+
+    amount_val = (
+        fmt_money(to_decimal(txn.amount))
+        if txn and txn.amount is not None
+        else (m.get("amount_disputed") or None)
+    )
+    amount_num = 0.0
+    try:
+        if amount_val:
+            amount_num = float(str(amount_val).replace(",", ""))
+    except ValueError:
+        amount_num = 0.0
+
+    is_critical = amount_num >= 50000.0 or category in {"UNAUTHORIZED_DEBIT", "IMPERSONATION"}
+    severity = "CRITICAL" if is_critical else "HIGH"
+    raw_score = 92.0 if is_critical else 84.0
+
+    amount_label = f"₹{amount_num:,.2f}" if amount_num > 0 else "amount unspecified"
+    ref_label = txn.txn_id if txn else (m.get("payment_reference") or "unmatched ref")
+    cat_label = category.replace("_", " ")
+    trigger_reason = (
+        f"Mobile Complaint {comp.complaint_id} ({cat_label}) filed by {complainant_name} "
+        f"— {amount_label} ({ref_label}): {clean_desc[:220]}"
+    )
+
+    alert = Alert(
+        alert_id=alert_id,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        alert_type="CUSTOMER_COMPLAINT",
+        severity=severity,
+        raw_score=raw_score,
+        priority_rank=0,  # Surface newly filed customer complaints right at the top of Alerts
+        status="PENDING",
+        trigger_reason=trigger_reason,
+        features_json={
+            "complaint_id": comp.complaint_id,
+            "source_system": comp.source_system,
+            "category": category,
+            "complainant_name": complainant_name,
+            "complainant_account_id": comp.complainant_account_id,
+            "counterparty_account_id": counterparty,
+            "customer_id": customer_id,
+            "txn_id": txn.txn_id if txn else m.get("reported_txn_id"),
+            "payment_reference": (txn.payment_reference if txn else None) or m.get("payment_reference"),
+            "amount_disputed": amount_val,
+            "ncrp_reference": comp.external_reference,
+            "linked_to_ledger": bool(txn),
+        },
+        split_type="TRAIN",
+        created_at=comp.created_at or datetime.datetime.utcnow(),
+    )
+    db.add(alert)
+    return alert
 
 
 def _serialize_complaint(db: Session, comp: Complaint) -> Dict[str, Any]:
@@ -130,6 +224,9 @@ def _serialize_complaint(db: Session, comp: Complaint) -> Dict[str, Any]:
     ev_count = len(evidence_ids)
     if ev_count == 0 and txn_id:
         ev_count = db.query(DigitalEvidence).filter(DigitalEvidence.txn_id == txn_id).count()
+
+    alert_id = f"ALT_CMP_{comp.complaint_id.replace('CMP_', '')}"
+    linked_alert = db.query(Alert).filter(Alert.alert_id == alert_id).first()
 
     if linked_case:
         status = "CASE_OPENED"
@@ -200,6 +297,7 @@ def _serialize_complaint(db: Session, comp: Complaint) -> Dict[str, Any]:
         "evidence_count": ev_count,
         "detect_priority": detect_priority,
         "detect_score": detect_score,
+        "alert_id": linked_alert.alert_id if linked_alert else None,
         "linked_case_id": linked_case.case_id if linked_case else None,
         "receipt_hash": _compute_receipt_hash(comp, txn_id),
         "tracking_steps": tracking_steps,
@@ -298,6 +396,9 @@ def file_complaint(
                 if acc_id and acc_id not in affected_accounts:
                     affected_accounts.append(acc_id)
 
+    # Create a high-priority AML Alert so this mobile complaint appears immediately on /alerts
+    created_alert = ensure_alert_for_complaint(db, comp, meta=meta, txn=txn)
+
     db.commit()
 
     # Append tamper-evident audit entry
@@ -306,6 +407,7 @@ def file_complaint(
         actor = f"customer:{req.complainant_name.strip()}"
         payload = {
             "complaint_id": complaint_id,
+            "alert_id": created_alert.alert_id,
             "category": category,
             "txn_id": txn.txn_id if txn else req.txn_id,
             "linked_to_ledger": bool(txn),
@@ -315,10 +417,10 @@ def file_complaint(
         db.add(
             AuditLog(
                 case_id=None,
-                alert_id=None,
+                alert_id=created_alert.alert_id,
                 actor=actor,
                 action_type="COMPLAINT_FILED",
-                description=f"Customer complaint {complaint_id} filed via mobile portal ({category}).",
+                description=f"Customer complaint {complaint_id} filed via mobile portal ({category}) → Alert {created_alert.alert_id}.",
                 input_payload={"source_system": "MOBILE_COMPLAINT_PORTAL"},
                 output_payload=payload,
                 execution_time_ms=0.0,

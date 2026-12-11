@@ -48,6 +48,7 @@ class ComplaintSummaryResponse(BaseModel):
     evidence_count: int
     detect_priority: Optional[str] = None
     detect_score: Optional[int] = None
+    alert_id: Optional[str] = None
     linked_case_id: Optional[str] = None
     receipt_hash: str
     tracking_steps: List[Dict[str, Any]] = Field(default_factory=list)

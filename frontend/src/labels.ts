@@ -1,6 +1,7 @@
 // Plain-English labels shown to analysts instead of internal codes.
 
 export const ALERT_TYPE_LABEL: Record<string, string> = {
+  CUSTOMER_COMPLAINT: 'Customer fraud complaint (Mobile)',
   UPI_MULE_CHAIN: 'UPI mule pattern',
   STRUCTURING: 'Cash just under ₹50,000',
   MULE_ACCOUNT: 'Pass-through mule account',

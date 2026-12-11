@@ -4,12 +4,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.models import Account, Customer, Transaction
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, init_db
 from app.main import app
 
 
 @pytest.fixture()
 def client():
+    init_db()
     return TestClient(app)
 
 
@@ -64,8 +65,15 @@ def test_file_and_track_complaint_linked_to_ledger(client):
     assert body["counterparty_account_id"] == "ACC_MOB_SUSPECT"
     assert body["amount_disputed"] == "18500.00"
     assert body["status"] in {"LINKED_TO_DETECT", "UNDER_INVESTIGATION", "CASE_OPENED"}
+    assert body["alert_id"] and body["alert_id"].startswith("ALT_CMP_")
     assert len(body["receipt_hash"]) == 64
     assert len(body["tracking_steps"]) == 4
+
+    # Verify the complaint automatically surfaced as a high-priority Alert on /api/alerts
+    alerts_res = client.get("/api/alerts", params={"alert_type": "CUSTOMER_COMPLAINT", "limit": 50})
+    assert alerts_res.status_code == 200
+    alert_ids = [a["alert_id"] for a in alerts_res.json()]
+    assert body["alert_id"] in alert_ids
 
     # Fetch single receipt
     det = client.get(f"/api/complaints/{body['complaint_id']}")
@@ -95,5 +103,10 @@ def test_file_manual_complaint_without_ledger_txn(client):
     body = res.json()
     assert body["linked_to_ledger"] is False
     assert body["status"] == "SUBMITTED"
+    assert body["alert_id"] and body["alert_id"].startswith("ALT_CMP_")
     assert body["payment_reference"] == "UTR-EXT-445566"
     assert body["amount_disputed"] == "9500.00"
+
+    alert_det = client.get(f"/api/alerts/{body['alert_id']}")
+    assert alert_det.status_code == 200
+    assert alert_det.json()["alert_type"] == "CUSTOMER_COMPLAINT"
