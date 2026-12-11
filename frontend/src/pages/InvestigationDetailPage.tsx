@@ -12,6 +12,7 @@ import { SarReportViewer } from '../components/SarReportViewer';
 import { FeedbackModal } from '../components/FeedbackModal';
 import { CaseSummary } from '../components/CaseSummary';
 import { CaseCollaborationPanel } from '../components/CaseCollaborationPanel';
+import { CaseDetectVerifyPanel } from '../components/CaseDetectVerifyPanel';
 import { FilingBadge } from '../components/FilingBadge';
 import { alertTypeLabel, REVIEW_LABEL, byReviewOrder, formatDateTime } from '../labels';
 
@@ -356,7 +357,15 @@ export const InvestigationDetailPage: React.FC = () => {
         ))}
       </div>
 
-      {view === 'summary' && <CaseSummary caseData={caseData} />}
+      {view === 'summary' && (
+        <div className="space-y-5">
+          <CaseSummary caseData={caseData} />
+          <CaseDetectVerifyPanel
+            caseId={caseData.case_id}
+            subjectAccounts={report.subject_accounts || []}
+          />
+        </div>
+      )}
 
       {view === 'workspace' && <CaseCollaborationPanel caseId={caseData.case_id} />}
 

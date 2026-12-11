@@ -9,6 +9,11 @@ import {
   EvaluationMetric,
   InvestigatorFeedbackItem,
   EntityProfile,
+  DetectSummary,
+  DetectAccountSummary,
+  DetectAccountDetail,
+  VerificationReviewSummary,
+  VerificationReviewDetail,
 } from '../types';
 
 /**
@@ -361,4 +366,104 @@ export const apiClient = {
     write(() => api.post<any>(`/recovery/${encodeURIComponent(caseId)}`, payload)),
   updateRecoveryRecord: (recoveryId: string, payload: Record<string, any>) =>
     write(() => api.patch<any>(`/recovery/record/${encodeURIComponent(recoveryId)}`, payload)),
+
+  // SentinelGraph DETECT (never fabricates offline results — throws honest error when unreachable)
+  getDetectSummary: (datasetScope = 'ACTIVE_LEDGER') =>
+    write(() => api.get<DetectSummary>('/detect/summary', { params: { dataset_scope: datasetScope } })),
+  getDetectAccounts: (params?: {
+    dataset_scope?: string;
+    search?: string;
+    priority?: string;
+    data_sufficiency?: string;
+    rule_matched?: string;
+    sort_by?: string;
+    sort_dir?: 'asc' | 'desc';
+    limit?: number;
+    offset?: number;
+  }) =>
+    write(() =>
+      api.get<{ dataset_scope: string; total: number; limit: number; offset: number; items: DetectAccountSummary[] }>(
+        '/detect/accounts',
+        { params },
+      ),
+    ),
+  getDetectAccountDetail: (accountId: string, datasetScope = 'ACTIVE_LEDGER') =>
+    write(() =>
+      api.get<DetectAccountDetail>(`/detect/accounts/${encodeURIComponent(accountId)}`, {
+        params: { dataset_scope: datasetScope },
+      }),
+    ),
+  runDetectEvaluation: (payload: { dataset_scope?: string; account_ids?: string[] }) =>
+    write(() => api.post<any>('/detect/evaluations', payload, { timeout: 120000 })),
+  getDetectEvaluation: (evaluationId: string) =>
+    write(() => api.get<DetectAccountDetail>(`/detect/evaluations/${encodeURIComponent(evaluationId)}`)),
+  seedDetectValidationFixtures: () =>
+    write(() => api.post<any>('/detect/validation-fixtures/seed', {}, { timeout: 120000 })),
+
+  // SentinelGraph VERIFY (strict backend persistence, never fakes writes or offline fallbacks)
+  createVerificationReview: (payload: {
+    account_id: string;
+    detect_evaluation_id?: string;
+    dataset_scope?: string;
+    case_id?: string;
+    assigned_investigator?: string;
+    initial_notes?: string;
+    get_or_create?: boolean;
+  }) => write(() => api.post<VerificationReviewDetail>('/verify/reviews', payload)),
+  listVerificationReviews: (params?: {
+    dataset_scope?: string;
+    workflow_status?: string;
+    assessment?: string;
+    account_id?: string;
+    case_id?: string;
+    assigned_investigator?: string;
+    limit?: number;
+    offset?: number;
+  }) =>
+    write(() =>
+      api.get<{ total: number; limit: number; offset: number; items: VerificationReviewSummary[] }>(
+        '/verify/reviews',
+        { params },
+      ),
+    ),
+  getVerificationReview: (verificationId: string) =>
+    write(() => api.get<VerificationReviewDetail>(`/verify/reviews/${encodeURIComponent(verificationId)}`)),
+  updateVerificationReview: (verificationId: string, payload: Record<string, any>) =>
+    write(() => api.patch<VerificationReviewDetail>(`/verify/reviews/${encodeURIComponent(verificationId)}`, payload)),
+  associateVerifyEvidence: (
+    verificationId: string,
+    payload: {
+      evidence_id: string;
+      check_type?: string;
+      manual_validation_status?: string;
+      notes?: string;
+      linked_txn_id?: string;
+    },
+  ) =>
+    write(() =>
+      api.post<VerificationReviewDetail>(`/verify/reviews/${encodeURIComponent(verificationId)}/evidence`, payload),
+    ),
+  recordVerifyDecision: (
+    verificationId: string,
+    payload: {
+      assessment: string;
+      justification: string;
+      supporting_evidence_ids?: string[];
+      supporting_txn_ids?: string[];
+      limitations?: string;
+    },
+  ) =>
+    write(() =>
+      api.post<VerificationReviewDetail>(`/verify/reviews/${encodeURIComponent(verificationId)}/decision`, payload),
+    ),
+  reopenVerifyReview: (verificationId: string, payload: { justification: string; target_status?: string }) =>
+    write(() =>
+      api.post<VerificationReviewDetail>(`/verify/reviews/${encodeURIComponent(verificationId)}/reopen`, payload),
+    ),
+  getVerifyHistory: (verificationId: string) =>
+    write(() => api.get<any>(`/verify/reviews/${encodeURIComponent(verificationId)}/history`)),
+  linkOrCreateVerifyCase: (
+    verificationId: string,
+    payload: { case_id?: string; title?: string; priority?: string; notes?: string },
+  ) => write(() => api.post<any>(`/verify/reviews/${encodeURIComponent(verificationId)}/case`, payload)),
 };

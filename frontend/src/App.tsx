@@ -18,6 +18,9 @@ import { AssistantPage } from './pages/AssistantPage';
 import { EvidenceVaultPage } from './pages/EvidenceVaultPage';
 import { FundRecoveryPage } from './pages/FundRecoveryPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { DetectPage } from './pages/DetectPage';
+import { VerifyPage } from './pages/VerifyPage';
+import { VerificationDetailPage } from './pages/VerificationDetailPage';
 import { LoginPage } from './pages/LoginPage';
 import { clearDemoSession, DemoSession, getDemoSession } from './auth/demoAuth';
 
@@ -53,6 +56,9 @@ export const App: React.FC = () => {
           <Route index element={<Dashboard />} />
           <Route path="investigations" element={<InvestigationsPage />} />
           <Route path="investigations/:caseId" element={<InvestigationDetailPage />} />
+          <Route path="detect" element={<DetectPage />} />
+          <Route path="verify" element={<VerifyPage />} />
+          <Route path="verify/:verificationId" element={<VerificationDetailPage />} />
           <Route path="alerts" element={<AlertsPage />} />
           <Route path="transactions" element={<TransactionExplorerPage />} />
           <Route path="fund-flow" element={<FundFlowPage />} />

@@ -177,6 +177,8 @@ runs an evaluation and builds the frontend.
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /api/detect/summary`, `GET /api/detect/accounts`, `POST /api/detect/evaluations` | SentinelGraph DETECT deterministic 4-rule priority triage (40/35/15/10, separate from AML/ML scores) |
+| `POST /api/verify/reviews`, `PATCH /api/verify/reviews/{id}`, `POST /api/verify/reviews/{id}/decision`, `POST /api/verify/reviews/{id}/reopen` | SentinelGraph VERIFY evidence-based 5-component review workflow & Evidence Vault linkage |
 | `POST /api/investigations/start` | Run the full multi-agent investigation for an alert |
 | `GET /api/investigations/{id}` | Case with filing decision, fact-checked report, agent trail |
 | `POST /api/investigations/{id}/feedback` | Analyst AGREE / DISAGREE / OVERRIDE (`AGREE` → 409 if claims unverified) |
@@ -230,6 +232,16 @@ To lock down a deployment: in the backend service's environment, set `ADMIN_TOKE
 The first version reported "100% recall / ROC-AUC 0.99", but its evaluator sampled scores *from the ground-truth labels*, and its behaviour agent returned
 fixed z-scores per alert type. v2 replaced both with real computation and added the fact checker, the filing decision, India-specific rules,
 legitimate look-alikes, a hash-chained audit log, Alembic migrations and PostgreSQL support. It also stopped the UI from silently showing mock data or faking a successful sign-off.
+
+## SentinelGraph DETECT & VERIFY
+
+Two integrated, strictly separated investigation modules sit alongside the existing AML risk engine, ML anomaly suite, and LangGraph STR workflow:
+
+- **SentinelGraph DETECT (`/detect`, `/api/detect/*`)**: Deterministic 4-rule investigation priority triage — **Complaint Convergence (+40)**, **Rapid Outflow 30m ≥70% (+35)**, **Frequency Spike 30m IST (+15)**, and **Multi-Sender Outflow 30m (+10)** — producing `LOW (0–34)`, `MEDIUM (35–64)`, or `HIGH (65–100)` priority snapshots. Transaction volume and suspect-registry flags contribute **0 points** (supplementary context only), and missing complaint links or IST day-coverage metadata are explicitly reported as `INSUFFICIENT_EVIDENCE` / `INSUFFICIENT_HISTORY`.
+- **SentinelGraph VERIFY (`/verify`, `/verify/:verificationId`, `/api/verify/*`)**: Evidence-based five-component review workspace (*Source of Funds*, *Customer & KYC Profile*, *Device & Account Access*, *Transaction Purpose via Digital Evidence Vault*, *Account Holder Involvement*) with auditable workflow transitions, mandatory justification & corroboration guards, and reopen tracking. VERIFY never modifies the original DETECT score, account balance/status, existing AML risk scores, or STR filing decisions.
+- **Isolated Synthetic Validation Suite (`DETECT_VALIDATION_V1`)**: Load Scenarios A–H (exact scores `0, 0, 10, 25, 35, 40, 75, 100`) and 5 synthetic VERIFY demonstration reviews via **Load Validation Suite (A–H)** on `/detect` or `POST /api/detect/validation-fixtures/seed` without contaminating the active ledger.
+
+See [`docs/DETECT_VERIFY_INTEGRATION.md`](docs/DETECT_VERIFY_INTEGRATION.md), [`docs/DETECT_RULE_SPECIFICATION.md`](docs/DETECT_RULE_SPECIFICATION.md), [`docs/VERIFY_WORKFLOW.md`](docs/VERIFY_WORKFLOW.md), and [`docs/DETECT_VERIFY_TEST_REPORT.md`](docs/DETECT_VERIFY_TEST_REPORT.md).
 
 ## License
 

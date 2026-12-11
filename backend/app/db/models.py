@@ -9,7 +9,8 @@ from sqlalchemy import (
     Text,
     ForeignKey,
     Index,
-    JSON
+    JSON,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 from app.db.session import Base
@@ -402,3 +403,221 @@ class AssistantMessage(Base):
     tools_used_json = Column(JSON, nullable=True)
     citations_json = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# SentinelGraph DETECT & VERIFY Models (Alembic Revision 0004)
+# ---------------------------------------------------------------------------
+
+
+class Complaint(Base):
+    """Authoritative complaint record used for DETECT Rule 1 (Complaint Convergence)."""
+    __tablename__ = "complaints"
+
+    id = Column(Integer, primary_key=True, index=True)
+    complaint_id = Column(String(64), unique=True, index=True, nullable=False)
+    source_system = Column(String(128), default="INTERNAL_INTAKE", nullable=False)
+    external_reference = Column(String(128), nullable=True, index=True)
+    complainant_account_id = Column(String(64), nullable=True, index=True)
+    reported_at = Column(DateTime, nullable=True)
+    description = Column(Text, nullable=True)
+    dataset_scope = Column(String(128), default="SYNTHETIC_SEED", index=True, nullable=False)
+    provenance_status = Column(String(32), default="AUTHORITATIVE", index=True, nullable=False)
+    is_synthetic = Column(Boolean, default=False, index=True, nullable=False)
+    created_by = Column(String(128), default="system", nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    transaction_links = relationship(
+        "ComplaintTransactionLink", back_populates="complaint", cascade="all, delete-orphan"
+    )
+
+
+class ComplaintTransactionLink(Base):
+    """Explicit authoritative link between a Complaint and a reported Transaction."""
+    __tablename__ = "complaint_transaction_links"
+
+    id = Column(Integer, primary_key=True, index=True)
+    link_id = Column(String(64), unique=True, index=True, nullable=False)
+    complaint_id = Column(String(64), ForeignKey("complaints.complaint_id"), index=True, nullable=False)
+    txn_id = Column(String(64), ForeignKey("transactions.txn_id"), index=True, nullable=False)
+    link_type = Column(String(32), default="REPORTED_ORIGIN", nullable=False)
+    provenance_source = Column(String(128), default="AUTHORITATIVE_COMPLAINT_REGISTRY", nullable=False)
+    is_authoritative = Column(Boolean, default=True, index=True, nullable=False)
+    dataset_scope = Column(String(128), default="SYNTHETIC_SEED", index=True, nullable=False)
+    is_synthetic = Column(Boolean, default=False, index=True, nullable=False)
+    linked_by = Column(String(128), default="system", nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("complaint_id", "txn_id", name="uq_complaint_txn_link"),
+    )
+
+    complaint = relationship("Complaint", back_populates="transaction_links")
+
+
+class DatasetCoverage(Base):
+    """Explicit complete-day IST coverage attestation for DETECT Rule 3 (Frequency Spike).
+
+    A date with zero transactions contributes a 0 historical count ONLY when a complete-day
+    DatasetCoverage record exists for that IST date and scope (account_scope_key='*' for dataset-wide,
+    or a specific account_id).
+    """
+    __tablename__ = "dataset_coverages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    coverage_id = Column(String(64), unique=True, index=True, nullable=False)
+    dataset_scope = Column(String(128), index=True, nullable=False)
+    account_scope_key = Column(String(64), default="*", index=True, nullable=False)
+    covered_date_ist = Column(String(10), index=True, nullable=False)  # YYYY-MM-DD in Asia/Kolkata
+    is_complete_day = Column(Boolean, default=True, nullable=False)
+    coverage_source = Column(String(128), default="LEDGER_INGESTION_ATTESTATION", nullable=False)
+    notes = Column(Text, nullable=True)
+    is_synthetic = Column(Boolean, default=False, index=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("dataset_scope", "account_scope_key", "covered_date_ist", name="uq_dataset_coverage_day"),
+    )
+
+
+class SuspectRegistryEntry(Base):
+    """Supplementary suspect-registry context. Contributes strictly 0 points to DETECT scoring."""
+    __tablename__ = "suspect_registry_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    entry_id = Column(String(64), unique=True, index=True, nullable=False)
+    account_id = Column(String(64), ForeignKey("accounts.account_id"), index=True, nullable=False)
+    registry_source = Column(String(128), default="INTERNAL_WATCHLIST", nullable=False)
+    flag_label = Column(String(128), nullable=False)
+    notes = Column(Text, nullable=True)
+    dataset_scope = Column(String(128), default="SYNTHETIC_SEED", index=True, nullable=False)
+    is_synthetic = Column(Boolean, default=False, index=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+
+class DetectEvaluation(Base):
+    """Immutable deterministic snapshot of a SentinelGraph DETECT evaluation for one account."""
+    __tablename__ = "detect_evaluations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    evaluation_id = Column(String(64), unique=True, index=True, nullable=False)
+    run_id = Column(String(64), index=True, nullable=False)
+    account_id = Column(String(64), ForeignKey("accounts.account_id"), index=True, nullable=False)
+    dataset_scope = Column(String(128), index=True, nullable=False)
+    rule_config_version = Column(String(32), default="DETECT_V1.0", nullable=False)
+    evaluated_at = Column(DateTime, default=datetime.datetime.utcnow, index=True, nullable=False)
+    evaluated_by = Column(String(128), default="system", nullable=False)
+
+    total_score = Column(Integer, nullable=False)  # 0..100
+    priority_band = Column(String(16), index=True, nullable=False)  # LOW (0-34), MEDIUM (35-64), HIGH (65-100)
+
+    complaint_convergence_status = Column(String(32), nullable=False)
+    complaint_convergence_points = Column(Integer, default=0, nullable=False)
+    rapid_outflow_status = Column(String(32), nullable=False)
+    rapid_outflow_points = Column(Integer, default=0, nullable=False)
+    frequency_spike_status = Column(String(32), nullable=False)
+    frequency_spike_points = Column(Integer, default=0, nullable=False)
+    multi_sender_outflow_status = Column(String(32), nullable=False)
+    multi_sender_outflow_points = Column(Integer, default=0, nullable=False)
+
+    data_sufficiency = Column(String(32), index=True, nullable=False)
+    rule_results_json = Column(JSON, nullable=False)
+    supporting_txn_ids_json = Column(JSON, nullable=False)
+    supporting_complaint_ids_json = Column(JSON, nullable=False)
+    registry_context_json = Column(JSON, nullable=True)
+    volume_context_json = Column(JSON, nullable=True)
+    input_fingerprint = Column(String(64), nullable=True)
+    is_synthetic = Column(Boolean, default=False, index=True, nullable=False)
+
+    __table_args__ = (
+        Index("ix_detect_eval_scope_account", "dataset_scope", "account_id", "evaluated_at"),
+    )
+
+
+class VerificationReview(Base):
+    """SentinelGraph VERIFY evidence-based investigation review linked to a DETECT evaluation."""
+    __tablename__ = "verification_reviews"
+
+    id = Column(Integer, primary_key=True, index=True)
+    verification_id = Column(String(64), unique=True, index=True, nullable=False)
+    account_id = Column(String(64), ForeignKey("accounts.account_id"), index=True, nullable=False)
+    detect_evaluation_id = Column(String(64), ForeignKey("detect_evaluations.evaluation_id"), index=True, nullable=False)
+    case_id = Column(String(64), ForeignKey("investigation_cases.case_id"), nullable=True, index=True)
+    dataset_scope = Column(String(128), index=True, nullable=False)
+
+    # Immutable snapshot of original DETECT score/priority — VERIFY never alters DETECT scores
+    original_detect_score = Column(Integer, nullable=False)
+    original_detect_priority = Column(String(16), nullable=False)
+
+    # Lifecycle status (strictly separate from investigative assessment)
+    workflow_status = Column(String(32), default="OPEN", index=True, nullable=False)
+    # Investigative assessment (nullable until completed)
+    assessment = Column(String(48), nullable=True, index=True)
+    assessment_justification = Column(Text, nullable=True)
+
+    assigned_investigator = Column(String(128), nullable=True, index=True)
+    reviewer_observations = Column(Text, nullable=True)
+    limitations = Column(Text, nullable=True)
+    linked_evidence_ids_json = Column(JSON, default=list)
+    supporting_txn_ids_json = Column(JSON, default=list)
+
+    kyc_profile_assessment = Column(String(48), nullable=True)
+    device_access_summary_json = Column(JSON, nullable=True)
+    involvement_findings_json = Column(JSON, nullable=True)
+
+    created_by = Column(String(128), default="analyst", nullable=False)
+    completed_by = Column(String(128), nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    is_synthetic = Column(Boolean, default=False, index=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    detect_evaluation = relationship("DetectEvaluation")
+    evidence_checks = relationship(
+        "VerificationEvidenceCheck", back_populates="review", cascade="all, delete-orphan"
+    )
+    decision_history = relationship(
+        "VerificationDecisionHistory", back_populates="review", cascade="all, delete-orphan"
+    )
+
+
+class VerificationEvidenceCheck(Base):
+    """Structured result for one of the five VERIFY evidence-review components."""
+    __tablename__ = "verification_evidence_checks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    verification_id = Column(String(64), ForeignKey("verification_reviews.verification_id"), index=True, nullable=False)
+    check_type = Column(String(48), nullable=False)
+    status = Column(String(48), default="NOT_REVIEWED", nullable=False)
+    notes = Column(Text, nullable=True)
+    evidence_refs_json = Column(JSON, default=list)
+    supporting_txn_ids_json = Column(JSON, default=list)
+    structured_data_json = Column(JSON, nullable=True)
+    updated_by = Column(String(128), nullable=True)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("verification_id", "check_type", name="uq_verification_check_type"),
+    )
+
+    review = relationship("VerificationReview", back_populates="evidence_checks")
+
+
+class VerificationDecisionHistory(Base):
+    """Immutable append-only history of state transitions, evidence links, decisions, and reopenings."""
+    __tablename__ = "verification_decision_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    verification_id = Column(String(64), ForeignKey("verification_reviews.verification_id"), index=True, nullable=False)
+    action_type = Column(String(48), nullable=False)
+    previous_status = Column(String(32), nullable=True)
+    new_status = Column(String(32), nullable=True)
+    previous_assessment = Column(String(48), nullable=True)
+    new_assessment = Column(String(48), nullable=True)
+    justification = Column(Text, nullable=True)
+    details_json = Column(JSON, nullable=True)
+    actor = Column(String(128), nullable=False)
+    actor_role = Column(String(64), nullable=False)
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow, index=True, nullable=False)
+
+    review = relationship("VerificationReview", back_populates="decision_history")

@@ -71,3 +71,28 @@ Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`
 - `GET /api/recovery/{case_id}`: Case-level recovery ledger & event history.
 - `POST /api/recovery/{case_id}`: Create or update a transaction/account recovery record (with audit event log).
 - `PATCH /api/recovery/record/{recovery_id}`: Update confirmed bank action, frozen/lien-marked amount, or recovered amount with historical transition logging.
+
+---
+
+## 3. SentinelGraph DETECT & VERIFY Endpoints
+
+### SentinelGraph DETECT (`/api/detect`)
+- `GET /api/detect/summary?dataset_scope=ACTIVE_LEDGER`: Overview KPIs (accounts evaluated, HIGH/MEDIUM/LOW counts, insufficient evidence/history counts, complete IST day coverage, authoritative complaint count, last evaluation timestamp).
+- `GET /api/detect/accounts`: Searchable, filterable (`priority`, `data_sufficiency`, `rule_matched`), sortable, paginated DETECT account evaluations with linked VERIFY status.
+- `GET /api/detect/accounts/{account_id}`: Full 4-rule explainability breakdown, supporting txn IDs, complaint paths, supplementary volume & registry context (0 pts), and `input_fingerprint`.
+- `POST /api/detect/evaluations`: Execute and persist a deterministic DETECT evaluation run (`require_write_access`).
+- `GET /api/detect/evaluations/{evaluation_id}`: Retrieve a persisted immutable DETECT evaluation snapshot.
+- `POST /api/detect/complaints/link`: Register an authoritative complaint-to-transaction link (`require_write_access`).
+- `POST /api/detect/coverage`: Register complete-day IST coverage attestations (`require_write_access`).
+- `POST /api/detect/validation-fixtures/seed`: Idempotently seed isolated synthetic validation Scenarios A–H and 5 synthetic VERIFY demo reviews under `DETECT_VALIDATION_V1` (`require_write_access`).
+
+### SentinelGraph VERIFY (`/api/verify`)
+- `POST /api/verify/reviews`: Create a VERIFY review linked to an account and DETECT evaluation (returns `409` on duplicate open review unless `get_or_create=true`; `require_write_access`).
+- `GET /api/verify/reviews`: List verification queue filtered by `dataset_scope`, `workflow_status`, `assessment`, `account_id`, `case_id`, `assigned_investigator` (enforces case-level access control).
+- `GET /api/verify/reviews/{verification_id}`: Enriched workspace detail with immutable DETECT comparison, 5 evidence checks, Source of Funds, Customer/KYC Profile, Device/Access status, linked Evidence Vault documents, Involvement findings, linked case summary, and decision history.
+- `PATCH /api/verify/reviews/{verification_id}`: Save partial progress, update evidence checks, assign investigator, update workflow status (`require_write_access`; rejects edits on `REVIEW_COMPLETED` with `409`).
+- `POST /api/verify/reviews/{verification_id}/evidence`: Associate an existing Digital Evidence Vault record with manual validation status (`require_write_access`).
+- `POST /api/verify/reviews/{verification_id}/decision`: Record authorized investigative assessment with mandatory justification & corroboration guards; preserves original DETECT score (`require_write_access`).
+- `POST /api/verify/reviews/{verification_id}/reopen`: Reopen a completed review with mandatory justification and auditable transition (`require_write_access`).
+- `GET /api/verify/reviews/{verification_id}/history`: Chronological state-transition and decision history.
+- `POST /api/verify/reviews/{verification_id}/case`: Link an existing or create a new `InvestigationCase` from a VERIFY review (`require_write_access`).

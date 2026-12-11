@@ -18,6 +18,8 @@ import {
   Paperclip,
   Landmark,
   FileSpreadsheet,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { apiClient, isOffline, subscribeOffline, isWaking, subscribeWaking } from '../api/client';
 import { BANK_NAME, DemoSession } from '../auth/demoAuth';
@@ -68,6 +70,8 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
 
   const navItems = [
     { to: '/', label: 'Overview', icon: LayoutDashboard },
+    { to: '/detect', label: 'DETECT', icon: ShieldAlert },
+    { to: '/verify', label: 'VERIFY', icon: ShieldCheck },
     { to: '/investigations', label: 'Investigations', icon: FolderOpen, count: pendingReviewCount },
     { to: '/alerts', label: 'Alerts', icon: Bell, count: pendingAlertCount },
     { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },

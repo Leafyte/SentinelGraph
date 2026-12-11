@@ -211,3 +211,214 @@ export interface EntityProfile {
     total_counterparties?: number; high_risk_connections_count?: number; shortest_path_to_watchlist?: string;
   };
 }
+
+// ---------------------------------------------------------------------------
+// SentinelGraph DETECT & VERIFY Types
+// ---------------------------------------------------------------------------
+
+export type DetectPriorityBand = 'LOW' | 'MEDIUM' | 'HIGH';
+export type DetectRuleStatus = 'MATCHED' | 'NOT_MATCHED' | 'INSUFFICIENT_EVIDENCE' | 'INSUFFICIENT_HISTORY';
+export type VerifyWorkflowStatus =
+  | 'OPEN'
+  | 'EVIDENCE_COLLECTION'
+  | 'UNDER_REVIEW'
+  | 'PENDING_INFORMATION'
+  | 'REVIEW_COMPLETED';
+export type VerifyAssessment =
+  | 'LEGITIMATE_ACTIVITY_SUPPORTED'
+  | 'SUSPECTED_KNOWING_MULE_ACTIVITY'
+  | 'SUSPECTED_UNWITTING_MULE_ACTIVITY'
+  | 'SUSPECTED_ACCOUNT_COMPROMISE'
+  | 'INSUFFICIENT_EVIDENCE';
+export type VerifyCheckType =
+  | 'SOURCE_OF_FUNDS'
+  | 'CUSTOMER_KYC_PROFILE'
+  | 'DEVICE_ACCOUNT_ACCESS'
+  | 'TRANSACTION_PURPOSE'
+  | 'ACCOUNT_HOLDER_INVOLVEMENT';
+export type VerifyCheckStatus =
+  | 'NOT_REVIEWED'
+  | 'EVIDENCE_UNAVAILABLE'
+  | 'EVIDENCE_SUPPORTS_EXPLANATION'
+  | 'EVIDENCE_RAISES_CONCERNS'
+  | 'CONFLICTING_EVIDENCE';
+
+export interface DetectSummary {
+  dataset_scope: string;
+  available_scopes: string[];
+  rule_config_version: string;
+  score_source: string;
+  evaluated_at: string | null;
+  accounts_evaluated: number;
+  high_priority_accounts: number;
+  medium_priority_accounts: number;
+  low_priority_accounts: number;
+  accounts_with_insufficient_evidence: number;
+  accounts_with_insufficient_history: number;
+  dataset_coverage: {
+    complete_covered_ist_days: number;
+    earliest_covered_ist_date: string | null;
+    latest_covered_ist_date: string | null;
+    authoritative_complaint_links: number;
+    distinct_authoritative_complaints: number;
+  };
+  weights: {
+    complaint_convergence: number;
+    rapid_outflow: number;
+    frequency_spike: number;
+    multi_sender_outflow: number;
+  };
+  priority_bands: Record<DetectPriorityBand, string>;
+  is_synthetic: boolean;
+  disclaimer: string;
+}
+
+export interface DetectAccountSummary {
+  evaluation_id: string;
+  run_id: string;
+  account_id: string;
+  customer_id?: string | null;
+  holder_name?: string | null;
+  account_type?: string | null;
+  dataset_scope: string;
+  rule_config_version: string;
+  evaluated_at: string;
+  total_score: number;
+  priority_band: DetectPriorityBand;
+  complaint_convergence_status: DetectRuleStatus;
+  complaint_convergence_points: number;
+  rapid_outflow_status: DetectRuleStatus;
+  rapid_outflow_points: number;
+  frequency_spike_status: DetectRuleStatus;
+  frequency_spike_points: number;
+  multi_sender_outflow_status: DetectRuleStatus;
+  multi_sender_outflow_points: number;
+  data_sufficiency: string;
+  verification_status?: VerifyWorkflowStatus | null;
+  verification_id?: string | null;
+  verification_assessment?: VerifyAssessment | null;
+  is_synthetic: boolean;
+  score_source: string;
+}
+
+export interface DetectAccountDetail extends DetectAccountSummary {
+  rule_results: {
+    complaint_convergence: Record<string, any>;
+    rapid_outflow: Record<string, any>;
+    frequency_spike: Record<string, any>;
+    multi_sender_outflow: Record<string, any>;
+  };
+  supporting_txn_ids: string[];
+  supporting_complaint_ids: string[];
+  registry_context: {
+    flagged: boolean;
+    flag_count: number;
+    entries: Array<Record<string, any>>;
+    detect_points_contributed: number;
+    note?: string;
+  };
+  volume_context: {
+    incoming_count: number;
+    outgoing_count: number;
+    total_completed_count: number;
+    incoming_volume_inr: string;
+    outgoing_volume_inr: string;
+    total_volume_inr: string;
+    detect_points_contributed: number;
+    note?: string;
+  };
+  input_fingerprint?: string | null;
+  disclaimer: string;
+}
+
+export interface VerificationEvidenceCheckItem {
+  check_type: VerifyCheckType;
+  status: VerifyCheckStatus;
+  notes?: string | null;
+  evidence_refs: string[];
+  supporting_txn_ids: string[];
+  structured_data: Record<string, any>;
+  updated_by?: string | null;
+  updated_at: string;
+}
+
+export interface VerificationHistoryEntry {
+  id: number;
+  action_type: string;
+  previous_status?: string | null;
+  new_status?: string | null;
+  previous_assessment?: string | null;
+  new_assessment?: string | null;
+  justification?: string | null;
+  details: Record<string, any>;
+  actor: string;
+  actor_role: string;
+  timestamp: string;
+}
+
+export interface VerificationReviewSummary {
+  verification_id: string;
+  account_id: string;
+  detect_evaluation_id: string;
+  case_id?: string | null;
+  dataset_scope: string;
+  original_detect_score: number;
+  original_detect_priority: DetectPriorityBand;
+  workflow_status: VerifyWorkflowStatus;
+  assessment?: VerifyAssessment | null;
+  assigned_investigator?: string | null;
+  linked_evidence_count: number;
+  checks_reviewed_count: number;
+  total_checks_count: number;
+  is_synthetic: boolean;
+  created_at: string;
+  updated_at: string;
+  completed_at?: string | null;
+  completed_by?: string | null;
+  assessment_source: string;
+}
+
+export interface VerificationReviewDetail extends VerificationReviewSummary {
+  assessment_justification?: string | null;
+  reviewer_observations?: string | null;
+  limitations?: string | null;
+  linked_evidence_ids: string[];
+  supporting_txn_ids: string[];
+  kyc_profile_assessment?: string | null;
+  involvement_findings: Record<string, any>;
+  detect_evaluation?: DetectAccountDetail | null;
+  comparison: {
+    detect_label: string;
+    detect_score: number;
+    detect_priority: DetectPriorityBand;
+    verify_label: string;
+    verify_assessment: string;
+    workflow_status: VerifyWorkflowStatus;
+    immutability_notice: string;
+  };
+  components: {
+    source_of_funds: Record<string, any>;
+    customer_kyc_profile: Record<string, any>;
+    device_account_access: Record<string, any>;
+    transaction_purpose: {
+      linked_evidence: Array<Record<string, any>>;
+      integrity_disclaimer: string;
+    };
+    account_holder_involvement: {
+      findings: Record<string, any>;
+      allowed_assessments: VerifyAssessment[];
+      human_review_policy: string;
+    };
+  };
+  evidence_checks: VerificationEvidenceCheckItem[];
+  linked_case?: {
+    case_id: string;
+    title: string;
+    status: string;
+    priority: string;
+    assigned_to?: string | null;
+    tasks_count: number;
+    comments_count: number;
+  } | null;
+  decision_history: VerificationHistoryEntry[];
+}

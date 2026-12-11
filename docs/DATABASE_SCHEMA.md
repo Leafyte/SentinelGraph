@@ -56,3 +56,18 @@ Schema is managed via **Alembic** (`backend/alembic/versions/`) and supports **S
    - `id`, `recovery_id` (FK), `previous_status`, `new_status`, `amount_delta`, `actor`, `notes`, `timestamp`.
 8. **`assistant_messages`** (Module J)
    - `id`, `case_id` (indexed), `session_id`, `actor`, `role` (`user`/`assistant`), `content`, `tools_used_json`, `citations_json`, `created_at`.
+
+---
+
+## 3. Schema Additions in Revision `0004` (`0004_detect_and_verify`)
+
+Strictly additive tables preserving all existing records across SQLite and PostgreSQL:
+
+1. **`complaints`**: Authoritative complaint records (`complaint_id` unique, `source_system`, `external_reference`, `complainant_account_id`, `reported_at`, `description`, `dataset_scope`, `provenance_status`, `is_synthetic`, `created_by`, `created_at`).
+2. **`complaint_transaction_links`**: Explicit authoritative links between complaints and reported transactions (`link_id` unique, `complaint_id` FK, `txn_id` FK, `link_type`, `provenance_source`, `is_authoritative`, `dataset_scope`, `is_synthetic`, unique `(complaint_id, txn_id)`).
+3. **`dataset_coverages`**: Complete-day `Asia/Kolkata` (IST) coverage attestations (`coverage_id` unique, `dataset_scope`, `account_scope_key` [`*` or `account_id`], `covered_date_ist`, `is_complete_day`, `coverage_source`, `is_synthetic`, unique `(dataset_scope, account_scope_key, covered_date_ist)`).
+4. **`suspect_registry_entries`**: Supplementary suspect-registry context (`entry_id` unique, `account_id` FK, `registry_source`, `flag_label`, `notes`, `dataset_scope`, `is_synthetic` — contributes 0 points in DETECT).
+5. **`detect_evaluations`**: Immutable reproducible DETECT snapshots (`evaluation_id` unique, `run_id`, `account_id` FK, `dataset_scope`, `rule_config_version`, `evaluated_at`, `total_score`, `priority_band`, per-rule status & points columns, `data_sufficiency`, `rule_results_json`, `supporting_txn_ids_json`, `supporting_complaint_ids_json`, `registry_context_json`, `volume_context_json`, `input_fingerprint`, `is_synthetic`).
+6. **`verification_reviews`**: VERIFY review records (`verification_id` unique, `account_id` FK, `detect_evaluation_id` FK, `case_id` nullable FK, `dataset_scope`, immutable `original_detect_score` & `original_detect_priority`, `workflow_status`, `assessment`, `assessment_justification`, `assigned_investigator`, `reviewer_observations`, `limitations`, `linked_evidence_ids_json`, `supporting_txn_ids_json`, `kyc_profile_assessment`, `device_access_summary_json`, `involvement_findings_json`, `completed_by`, `completed_at`, `is_synthetic`).
+7. **`verification_evidence_checks`**: Five structured evidence checks per review (`verification_id` FK, `check_type`, `status`, `notes`, `evidence_refs_json`, `supporting_txn_ids_json`, `structured_data_json`, unique `(verification_id, check_type)`).
+8. **`verification_decision_history`**: Append-only state transition, evidence linkage, assessment, and reopening history (`verification_id` FK, `action_type`, `previous_status`, `new_status`, `previous_assessment`, `new_assessment`, `justification`, `details_json`, `actor`, `actor_role`, `timestamp`).

@@ -64,3 +64,8 @@ Every monetary calculation in fund-flow attribution, conservation tracking, spli
 - `BankConnectorInterface` in `ingestion.py` defines an explicit contract for authorized banking/UPI API integrations alongside a clearly marked synthetic demo connector.
 - Currency normalization table supports multi-currency ingestion (INR base with explicit FX metadata preserved).
 - Evidence storage abstracts path resolution so local content-addressed storage can be swapped for encrypted S3/GCS object storage without changing API contracts.
+
+### 2.6 SentinelGraph DETECT & VERIFY Architectural Separation
+- **SentinelGraph DETECT (`services/detect_engine.py`, `/api/detect/*`, `/detect`)** computes deterministic, binary-weighted 4-rule investigation priority scores (`Complaint Convergence 40`, `Rapid Outflow 35`, `Frequency Spike 15`, `Multi-Sender Outflow 10`; bands `LOW 0–34`, `MEDIUM 35–64`, `HIGH 65–100`) and persists immutable snapshots in `detect_evaluations`. It remains strictly decoupled from `services/risk_engine.py`, `agents/risk_scoring.py`, and `services/anomaly_engine.py`.
+- **SentinelGraph VERIFY (`services/verification_service.py`, `/api/verify/*`, `/verify`, `/verify/:verificationId`)** provides an evidence-based five-component investigation workflow reusing the ledger, KYC profiles, Digital Evidence Vault, Case Tasks/Comments, RBAC, and SHA-256 hash-chained audit logs. VERIFY never modifies original DETECT scores, account balances/statuses, or STR filing decisions.
+- See `docs/DETECT_VERIFY_INTEGRATION.md`, `docs/DETECT_RULE_SPECIFICATION.md`, and `docs/VERIFY_WORKFLOW.md` for full specifications.
