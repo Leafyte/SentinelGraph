@@ -142,15 +142,14 @@ python run_eval.py --ibm path/to/HI-Small_Trans.csv --max-rows 200000 --cases 20
 
 ## Run it
 
-**One click:** `./start.sh` (macOS/Linux) or `start.bat` (Windows). This installs dependencies on first run, starts the API on `:8000`
-and the UI on `:3000`, and seeds a demo dataset with six investigated cases and an evaluation.
-
-**Manually**
+**Locally**
 
 ```bash
 cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload    # http://localhost:8000/docs
 cd frontend && npm install && npm run dev                                         # http://localhost:3000
 ```
+
+On first run, the backend automatically initializes the database and seeds a demo dataset with investigated cases and an evaluation.
 
 **Docker (PostgreSQL)**
 

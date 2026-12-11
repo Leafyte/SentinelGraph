@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Bell,
@@ -9,9 +9,6 @@ import {
   SlidersHorizontal,
   LogOut,
   Search,
-  X,
-  ArrowUpRight,
-  Activity,
   Network,
   ArrowLeftRight,
   GitBranch,
@@ -24,7 +21,6 @@ import {
 } from 'lucide-react';
 import { apiClient, isOffline, subscribeOffline, isWaking, subscribeWaking } from '../api/client';
 import { BANK_NAME, DemoSession } from '../auth/demoAuth';
-import { InvestigationCaseSummary, Alert } from '../types';
 
 interface LayoutProps {
   session: DemoSession;
@@ -38,11 +34,6 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
   const [waking, setWaking] = useState(isWaking());
   const [pendingReviewCount, setPendingReviewCount] = useState<number | null>(null);
   const [pendingAlertCount, setPendingAlertCount] = useState<number | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [panelQuery, setPanelQuery] = useState('');
-  const [panelCases, setPanelCases] = useState<InvestigationCaseSummary[]>([]);
-  const [panelAlerts, setPanelAlerts] = useState<Alert[]>([]);
-  const [panelLoading, setPanelLoading] = useState(false);
 
   useEffect(() => {
     const unsubscribeWake = subscribeWaking(setWaking);
@@ -64,38 +55,6 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
       .catch(() => setPendingReviewCount(null));
     apiClient.getAlertStats().then((stats) => setPendingAlertCount(stats.pending_alerts)).catch(() => setPendingAlertCount(null));
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!panelOpen) return;
-    setPanelLoading(true);
-    Promise.all([apiClient.getInvestigations({ limit: 100 }), apiClient.getAlerts({ limit: 100 })])
-      .then(([cases, alerts]) => { setPanelCases(cases); setPanelAlerts(alerts); })
-      .catch(() => { setPanelCases([]); setPanelAlerts([]); })
-      .finally(() => setPanelLoading(false));
-  }, [panelOpen]);
-
-  useEffect(() => { setPanelOpen(false); }, [location.pathname]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); setPanelOpen(true);
-      }
-      if (event.key === 'Escape') setPanelOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  const query = panelQuery.trim().toLowerCase();
-  const panelResults = useMemo(() => {
-    if (!query) return [];
-    const cases = panelCases.filter((c) => `${c.case_id} ${c.alert_id} ${c.subject_name ?? ''} ${c.headline ?? ''} ${c.final_decision}`.toLowerCase().includes(query))
-      .slice(0, 5).map((c) => ({ key: `case-${c.case_id}`, title: c.subject_name || c.case_id, detail: `${c.case_id} · ${c.final_decision}`, href: `/investigations/${c.case_id}`, kind: 'CASE' }));
-    const alerts = panelAlerts.filter((a) => `${a.alert_id} ${a.entity_id} ${a.alert_type} ${a.severity}`.toLowerCase().includes(query))
-      .slice(0, 5).map((a) => ({ key: `alert-${a.alert_id}`, title: a.entity_id, detail: `${a.alert_id} · ${a.severity} · ${a.alert_type}`, href: `/alerts`, kind: 'ALERT' }));
-    return [...cases, ...alerts].slice(0, 8);
-  }, [panelCases, panelAlerts, query]);
 
   const statusText = offline
     ? 'OFFLINE SNAPSHOT'
@@ -188,11 +147,6 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
           })}
         </nav>
 
-        <button type="button" onClick={() => setPanelOpen(true)} className="w-full flex items-center justify-between px-4 py-3 rounded-2xl border-2 border-black bg-white hover:bg-black hover:text-white transition-colors text-left">
-          <span className="flex items-center gap-2.5"><Search className="h-4 w-4"/><span className="font-mono text-xs font-bold uppercase">Quick find</span></span>
-          <span className="font-mono text-[10px] border border-current rounded px-1.5 py-0.5">⌘ K</span>
-        </button>
-
         {/* Signed-in Officer + Engine Status */}
         <div className="space-y-3 pt-2 border-t-2 border-dashed border-black">
           <div className="rounded-2xl border-2 border-black p-3 space-y-1 bg-white">
@@ -240,7 +194,6 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <button type="button" onClick={() => setPanelOpen(true)} className="font-mono text-[10px] uppercase border border-white rounded-full px-2 py-1 inline-flex items-center gap-1"><Search className="h-3 w-3"/> Find</button>
             <span className="font-mono text-[10px] border border-white rounded-full px-2 py-0.5">
               {session.employeeId}
             </span>
@@ -290,35 +243,6 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
           <Outlet />
         </main>
       </div>
-
-      {panelOpen && (
-        <div className="fixed inset-0 z-[70] flex justify-end" role="dialog" aria-modal="true" aria-label="Quick find and analyst queue">
-          <button type="button" aria-label="Close quick find" onClick={() => setPanelOpen(false)} className="absolute inset-0 bg-black/40" />
-          <section className="relative flex h-full w-full max-w-md flex-col border-l-2 border-black bg-white shadow-2xl">
-            <header className="flex items-center justify-between border-b-2 border-black px-5 py-4">
-              <div><div className="font-mono text-[10px] font-bold uppercase tracking-widest">Workspace tools</div><h2 className="font-display text-xl font-bold">Quick find</h2></div>
-              <button type="button" onClick={() => setPanelOpen(false)} className="rounded-full border-2 border-black p-2 hover:bg-black hover:text-white" aria-label="Close panel"><X className="h-4 w-4"/></button>
-            </header>
-            <div className="p-5 space-y-5 overflow-y-auto">
-              <label className="block">
-                <span className="mb-2 block font-mono text-[10px] font-bold uppercase">Search cases and alerts</span>
-                <span className="flex items-center gap-2 rounded-xl border-2 border-black px-3 py-2.5"><Search className="h-4 w-4 shrink-0"/><input autoFocus value={panelQuery} onChange={(e) => setPanelQuery(e.target.value)} placeholder="Customer, case, alert, severity…" className="w-full bg-transparent text-sm outline-none" /></span>
-              </label>
-              {panelQuery.trim() ? <div className="space-y-2">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Search results</div>
-                {panelLoading ? <p className="text-sm">Loading records…</p> : panelResults.length ? panelResults.map((item) => <Link key={item.key} to={item.href} onClick={() => setPanelOpen(false)} className="flex items-center justify-between rounded-xl border-2 border-black p-3 hover:bg-black hover:text-white"><span className="min-w-0"><span className="block font-bold truncate">{item.title}</span><span className="block font-mono text-[10px] truncate">{item.detail}</span></span><span className="ml-2 flex items-center gap-1 font-mono text-[9px] font-bold">{item.kind}<ArrowUpRight className="h-3 w-3"/></span></Link>) : <p className="rounded-xl border-2 border-dashed border-black p-4 text-sm">No matching records in the loaded snapshot.</p>}
-              </div> : <div className="rounded-xl border-2 border-dashed border-black p-4 text-sm">Search by customer ID, case ID, alert ID, decision, or severity.</div>}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider"><Activity className="h-3.5 w-3.5"/> Analyst queue</div>
-                <Link to="/investigations" onClick={() => setPanelOpen(false)} className="flex items-center justify-between rounded-xl border-2 border-black p-3 hover:bg-black hover:text-white"><span><span className="block font-bold">Cases awaiting review</span><span className="font-mono text-[10px]">Open the investigation queue</span></span><span className="font-mono font-bold">{pendingReviewCount ?? '—'} <ArrowUpRight className="inline h-3.5 w-3.5"/></span></Link>
-                <Link to="/alerts" onClick={() => setPanelOpen(false)} className="flex items-center justify-between rounded-xl border-2 border-black p-3 hover:bg-black hover:text-white"><span><span className="block font-bold">Alert inbox</span><span className="font-mono text-[10px]">Filter and start investigations</span></span><ArrowUpRight className="h-4 w-4"/></Link>
-                <Link to="/entities" onClick={() => setPanelOpen(false)} className="flex items-center justify-between rounded-xl border-2 border-black p-3 hover:bg-black hover:text-white"><span><span className="block font-bold">Entity Explorer</span><span className="font-mono text-[10px]">Trace ledger and account relationships</span></span><ArrowUpRight className="h-4 w-4"/></Link>
-              </div>
-              <div className="rounded-xl border-2 border-black bg-black p-4 text-white"><div className="font-mono text-[10px] font-bold uppercase">Connection</div><div className="mt-1 font-bold">{statusText}</div><p className="mt-1 text-xs opacity-80">{offline ? 'Snapshot data is read only. Write actions are unavailable.' : waking ? 'The server is waking up. Reads will retry automatically.' : health?.status === 'healthy' ? `Engine: ${health.llm_mode}` : 'Checking backend health.'}</p></div>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 };

@@ -30,8 +30,12 @@ htmlcov/
 
 # Databases & Environments
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 *.sqlite
+evidence_vault/
+backend/evidence_vault/
 .env
 .env.local
 

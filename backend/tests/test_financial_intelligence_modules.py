@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
+from app.config import settings
 from app.db.models import Account, Customer, Transaction
 from app.db.session import SessionLocal, init_db
 from app.main import app
@@ -270,7 +271,8 @@ def test_module_f_g_h_risk_anomalies_and_hidden_networks(client):
     }
 
 
-def test_modules_i_j_k_l_m_n_o_p_rbac_and_end_to_end_workflows(client):
+def test_modules_i_j_k_l_m_n_o_p_rbac_and_end_to_end_workflows(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "EVIDENCE_STORAGE_DIR", str(tmp_path))
     _seed_controlled_flow_scenario("W1")
     inv_headers = {"X-User-Id": "Meera Kulkarni (SB-PO-1042)", "X-User-Role": "ADMINISTRATOR"}
     ro_headers = {"X-User-Id": "Ananya Iyer (SB-AUD-3014)", "X-User-Role": "READ_ONLY_REVIEWER"}
