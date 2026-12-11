@@ -34,64 +34,68 @@
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+@layer components {
+  .brutal-card {
+    background-color: #FFFFFF;
+    border: 2px solid #000000;
+    border-radius: 1.5rem;
+    box-shadow: 4px 4px 0px 0px #000000;
+  }
+
+  .brutal-btn {
+    border: 2px solid #000000;
+    border-radius: 9999px;
+    box-shadow: 3px 3px 0px 0px #000000;
+    transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease, color 80ms ease;
+  }
+
+  .brutal-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px 0px #000000;
+  }
+
+  .brutal-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px 0px #000000;
+  }
 }
 
-/* Pure black & white neo-brutalist utility patterns for status distinction without color */
-.bw-hatch {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    #FFFFFF,
-    #FFFFFF 5px,
-    #000000 5px,
-    #000000 6px
-  );
-}
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 
-.bw-hatch-dense {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    #FFFFFF,
-    #FFFFFF 3px,
-    #000000 3px,
-    #000000 5px
-  );
-}
+  /* Pure black & white neo-brutalist utility patterns for status distinction without color */
+  .bw-hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #FFFFFF,
+      #FFFFFF 5px,
+      #000000 5px,
+      #000000 6px
+    );
+  }
 
-.bw-dots {
-  background-image: radial-gradient(#000000 1px, #FFFFFF 1px);
-  background-size: 6px 6px;
-}
+  .bw-hatch-dense {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #FFFFFF,
+      #FFFFFF 3px,
+      #000000 3px,
+      #000000 5px
+    );
+  }
 
-.bw-grid-bg {
-  background-color: #FFFFFF;
-  background-image: radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
+  .bw-dots {
+    background-image: radial-gradient(#000000 1px, #FFFFFF 1px);
+    background-size: 6px 6px;
+  }
 
-.brutal-card {
-  background-color: #FFFFFF;
-  border: 2px solid #000000;
-  border-radius: 1.5rem;
-  box-shadow: 4px 4px 0px 0px #000000;
-}
-
-.brutal-btn {
-  border: 2px solid #000000;
-  border-radius: 9999px;
-  box-shadow: 3px 3px 0px 0px #000000;
-  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease, color 80ms ease;
-}
-
-.brutal-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0px 0px #000000;
-}
-
-.brutal-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px 0px #000000;
+  .bw-grid-bg {
+    background-color: #FFFFFF;
+    background-image: radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
 }
 
 ::-webkit-scrollbar {
