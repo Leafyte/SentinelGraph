@@ -63,7 +63,7 @@ class Settings(BaseSettings):
 
     # Legacy Groq settings (preserved for backward compatibility)
     GROQ_API_KEY: Optional[str] = None
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
     USE_MOCK_LLM: bool = False  # Automatically defaults to mock if no provider/key is configured
     
     # Database Configuration

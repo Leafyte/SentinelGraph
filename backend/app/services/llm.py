@@ -416,11 +416,22 @@ class LLMService:
         }
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(url, headers=headers, json=payload)
-            if resp.status_code == 400 and self.provider == "openai_compatible":
-                # Some custom local OpenAI-compatible servers reject response_format=json_object
+            if resp.status_code == 400 and self.provider in {"groq", "openai_compatible"}:
+                # Some reasoning/local models reject response_format=json_object — retry once without it
                 payload.pop("response_format", None)
                 resp = client.post(url, headers=headers, json=payload)
-            resp.raise_for_status()
+            if resp.status_code >= 400:
+                detail = ""
+                try:
+                    err_body = resp.json()
+                    detail = str((err_body.get("error") or {}).get("message") or err_body)[:300]
+                except Exception:
+                    detail = (resp.text or "")[:300]
+                raise httpx.HTTPStatusError(
+                    f"HTTP {resp.status_code} from {url}: {detail}",
+                    request=resp.request,
+                    response=resp,
+                )
             body = resp.json()
 
         content = body["choices"][0]["message"]["content"]
