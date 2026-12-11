@@ -167,6 +167,53 @@ class InvestigationCase(Base):
         if not self.feedback:
             return None
         return max(self.feedback, key=lambda f: f.id).feedback_type
+
+    @property
+    def ai_confidence(self):
+        fd = (self.sar_narrative_json or {}).get("filing_decision") or {}
+        if fd.get("ai_confidence") is not None:
+            return round(float(fd["ai_confidence"]), 4)
+        if self.final_risk_score is not None:
+            return round(max(0.0, min(1.0, float(self.final_risk_score) / 100.0)), 4)
+        return None
+
+    @property
+    def verified_claims(self):
+        v = (self.sar_narrative_json or {}).get("verification") or {}
+        return int(v.get("verified_claims", 0) or 0)
+
+    @property
+    def total_claims(self):
+        v = (self.sar_narrative_json or {}).get("verification") or {}
+        return int(v.get("total_claims", 0) or 0)
+
+    @property
+    def file_by_date(self):
+        fd = (self.sar_narrative_json or {}).get("filing_decision") or {}
+        if fd.get("file_by_date"):
+            return str(fd["file_by_date"])
+        if fd.get("decision") == "FILE_STR":
+            from app.agents.filing_decision import compute_file_by_date
+            base_dt = self.completed_at or self.created_at or datetime.datetime.utcnow()
+            return compute_file_by_date(base_dt, working_days=7)
+        return None
+
+    @property
+    def ai_mode(self):
+        report = self.sar_narrative_json or {}
+        fd = report.get("filing_decision") or {}
+        modes = []
+        if fd.get("mode"):
+            modes.append(str(fd["mode"]))
+        if report.get("mode"):
+            modes.append(str(report["mode"]))
+        if any(m in {"llm", "groq", "anthropic", "openai_compatible"} for m in modes):
+            return "llm"
+        if any("ml" in m for m in modes):
+            return "ml"
+        if modes:
+            return modes[0]
+        return "fallback"
     
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     completed_at = Column(DateTime, nullable=True)

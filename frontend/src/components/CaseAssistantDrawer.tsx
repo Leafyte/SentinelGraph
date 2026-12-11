@@ -1,0 +1,234 @@
+import React, { useEffect, useState } from 'react';
+import { MessageSquare, Send, X, Wrench } from 'lucide-react';
+import { apiClient } from '../api/client';
+import { AiSourceBadge } from './AiSourceBadge';
+
+interface CaseAssistantDrawerProps {
+  caseId: string;
+  subjectAccount?: string;
+  open: boolean;
+  onClose: () => void;
+}
+
+const SUGGESTED_QUESTIONS = [
+  'Where did the money go after the alert transactions?',
+  'Are there any circular flows or round-tripping involving this account?',
+  'Which other investigation cases share accounts with this case?',
+  'Summarize the 45-day behavior baseline and KYC profile.',
+  'What evidence supports or contradicts filing an STR?',
+];
+
+export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
+  caseId,
+  subjectAccount,
+  open,
+  onClose,
+}) => {
+  const [question, setQuestion] = useState('');
+  const [messages, setMessages] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !caseId) return;
+    apiClient
+      .getAssistantHistory(caseId, `case_${caseId}`)
+      .then((rows) => setMessages(Array.isArray(rows) ? rows : []))
+      .catch(() => setMessages([]));
+  }, [open, caseId]);
+
+  const ask = async (qText: string) => {
+    const trimmed = qText.trim();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    setError(null);
+    setQuestion('');
+    try {
+      const res = await apiClient.queryAssistant({
+        question: trimmed,
+        case_id: caseId,
+        session_id: `case_${caseId}`,
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          question: trimmed,
+          answer: res.answer,
+          tools_executed: res.tools_executed || [],
+          supporting_txn_ids: res.supporting_txn_ids || [],
+          uncertainty_notes: res.uncertainty_notes || [],
+          mode: res.mode || 'fallback',
+        },
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) return null;
+
+  return (
+    <aside
+      aria-label="Case AI Assistant"
+      className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white border-l-[3px] border-black shadow-brutal-lg flex flex-col"
+    >
+      {/* Header */}
+      <div className="px-5 py-4 bg-black text-white flex items-center justify-between gap-2 shrink-0">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="h-4 w-4 shrink-0" />
+            <h2 className="font-display text-sm font-bold uppercase tracking-wide truncate">
+              Case AI Assistant
+            </h2>
+          </div>
+          <p className="font-mono text-[10px] opacity-85 mt-0.5 truncate">
+            TOOL-GROUNDED · {caseId}
+            {subjectAccount ? ` · ${subjectAccount}` : ''}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-8 w-8 rounded-full border border-white flex items-center justify-center hover:bg-white hover:text-black transition-colors shrink-0"
+          aria-label="Close AI Assistant"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Suggested Questions */}
+      <div className="px-4 py-3 border-b-2 border-dashed border-black bg-white shrink-0 space-y-2">
+        <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Suggested questions</div>
+        <div className="flex flex-wrap gap-1.5">
+          {SUGGESTED_QUESTIONS.map((sq) => (
+            <button
+              key={sq}
+              type="button"
+              disabled={busy}
+              onClick={() => ask(sq)}
+              className="text-left px-3 py-1 rounded-full border border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] transition-colors disabled:opacity-40"
+            >
+              {sq}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Conversation Feed */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {error && (
+          <div className="p-3 rounded-2xl border-2 border-black bg-black text-white font-mono text-xs">
+            [ERROR] {error}
+          </div>
+        )}
+
+        {messages.length === 0 && !busy && (
+          <div className="p-5 rounded-2xl border-2 border-dashed border-black font-mono text-xs text-center space-y-1.5">
+            <p className="font-bold uppercase">Grounded tool-calling copilot</p>
+            <p>
+              Ask a question about this case. Every answer executes real ledger/graph tools and cites exact
+              transaction IDs. If no tool returns verified evidence, the assistant says it does not know.
+            </p>
+          </div>
+        )}
+
+        {messages.map((m, idx) => (
+          <div key={m.id || idx} className="space-y-2">
+            <div className="ml-8 p-3 rounded-2xl border-2 border-black bg-black text-white text-xs font-mono">
+              {m.question}
+            </div>
+            <div className="mr-4 p-4 rounded-2xl border-2 border-black bg-white shadow-brutal-sm space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase">Assistant reply</span>
+                <AiSourceBadge mode={m.mode} />
+              </div>
+              <p className="text-xs leading-relaxed whitespace-pre-wrap">{m.answer}</p>
+
+              {(m.tools_executed || []).length > 0 && (
+                <div className="pt-2 border-t border-dashed border-black space-y-1">
+                  <div className="font-mono text-[10px] font-bold uppercase flex items-center gap-1">
+                    <Wrench className="h-3 w-3" /> Tools executed ({m.tools_executed.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {m.tools_executed.map((t: any, i: number) => (
+                      <span
+                        key={i}
+                        className="font-mono text-[10px] px-2 py-0.5 rounded-full border border-black"
+                      >
+                        {typeof t === 'string' ? t : t.tool || t.name || 'tool'}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(m.supporting_txn_ids || []).length > 0 && (
+                <div className="pt-2 border-t border-dashed border-black space-y-1">
+                  <div className="font-mono text-[10px] font-bold uppercase">
+                    Cited transactions ({m.supporting_txn_ids.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {m.supporting_txn_ids.slice(0, 12).map((tx: string) => (
+                      <span
+                        key={tx}
+                        className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-black text-white"
+                      >
+                        {tx}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(m.uncertainty_notes || []).length > 0 && (
+                <div className="pt-2 border-t border-dashed border-black space-y-1">
+                  <div className="font-mono text-[10px] font-bold uppercase">Uncertainty notes</div>
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] font-mono">
+                    {m.uncertainty_notes.map((u: string, i: number) => (
+                      <li key={i}>{u}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {busy && (
+          <div className="p-3 rounded-2xl border-2 border-dashed border-black font-mono text-xs animate-pulse">
+            Running ledger & graph tools…
+          </div>
+        )}
+      </div>
+
+      {/* Input */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(question);
+        }}
+        className="p-4 border-t-2 border-black bg-white flex items-center gap-2 shrink-0"
+      >
+        <input
+          type="text"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ask about transactions, cycles, KYC…"
+          disabled={busy}
+          className="flex-1 px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs focus:outline-none focus:shadow-brutal-sm"
+        />
+        <button
+          type="submit"
+          disabled={busy || !question.trim()}
+          className="h-9 w-9 rounded-full bg-black text-white border-2 border-black flex items-center justify-center hover:bg-white hover:text-black disabled:opacity-40 shrink-0"
+          aria-label="Send question"
+        >
+          <Send className="h-4 w-4" />
+        </button>
+      </form>
+    </aside>
+  );
+};

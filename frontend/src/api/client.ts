@@ -14,6 +14,7 @@ import {
   DetectAccountDetail,
   VerificationReviewSummary,
   VerificationReviewDetail,
+  AutoQueueStatus,
 } from '../types';
 
 /**
@@ -180,8 +181,11 @@ export const apiClient = {
   prioritizeAlerts: (batch_size = 50) => write(() => api.post<Alert[]>('/alerts/prioritize', { batch_size })),
 
   // Investigations
-  getInvestigations: (params?: { status?: string; decision?: string; risk_band?: string; planner_mode?: string; limit?: number; offset?: number }) =>
+  getInvestigations: (params?: { status?: string; decision?: string; risk_band?: string; planner_mode?: string; sort_by?: string; limit?: number; offset?: number }) =>
     read(() => api.get<InvestigationCaseSummary[]>('/investigations', { params }), (snap) => snap.cases as InvestigationCaseSummary[]),
+  getAutoQueueStatus: () => write(() => api.get<AutoQueueStatus>('/investigations/queue/status')),
+  triggerAutoInvestigations: (limit = 5, planner_mode = 'adaptive') =>
+    write(() => api.post<{ enqueued_count: number; enqueued_jobs: any[]; queue: AutoQueueStatus }>('/investigations/auto-run', {}, { params: { limit, planner_mode } })),
   getInvestigationDetail: (caseId: string) =>
     read(
       () => api.get<InvestigationCaseDetail>(`/investigations/${caseId}`),
@@ -358,14 +362,6 @@ export const apiClient = {
   createCaseComment: (caseId: string, payload: { body: string; comment_type?: string; linked_txn_id?: string; linked_account_id?: string }) =>
     write(() => api.post<any>(`/workspace/cases/${encodeURIComponent(caseId)}/comments`, payload)),
   getCaseActivity: (caseId: string) => write(() => api.get<any>(`/workspace/cases/${encodeURIComponent(caseId)}/activity`)),
-
-  // Module N: Fund Recovery Monitoring
-  getRecoveryPortfolio: () => write(() => api.get<any>('/recovery')),
-  getCaseRecovery: (caseId: string) => write(() => api.get<any>(`/recovery/${encodeURIComponent(caseId)}`)),
-  createRecoveryRecord: (caseId: string, payload: Record<string, any>) =>
-    write(() => api.post<any>(`/recovery/${encodeURIComponent(caseId)}`, payload)),
-  updateRecoveryRecord: (recoveryId: string, payload: Record<string, any>) =>
-    write(() => api.patch<any>(`/recovery/record/${encodeURIComponent(recoveryId)}`, payload)),
 
   // SentinelGraph DETECT (never fabricates offline results — throws honest error when unreachable)
   getDetectSummary: (datasetScope = 'ACTIVE_LEDGER') =>

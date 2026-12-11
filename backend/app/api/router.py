@@ -11,7 +11,6 @@ from app.api.assistant import router as assistant_router
 from app.api.reports import router as reports_router
 from app.api.evidence import router as evidence_router
 from app.api.workspace import router as workspace_router
-from app.api.recovery import router as recovery_router
 from app.api.detect import router as detect_router
 from app.api.verify import router as verify_router
 
@@ -29,6 +28,5 @@ api_router.include_router(assistant_router)
 api_router.include_router(reports_router)
 api_router.include_router(evidence_router)
 api_router.include_router(workspace_router)
-api_router.include_router(recovery_router)
 api_router.include_router(detect_router)
 api_router.include_router(verify_router)

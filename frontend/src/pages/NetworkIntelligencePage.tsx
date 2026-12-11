@@ -2,10 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { apiClient } from '../api/client';
 
+interface NetworkIntelligencePageProps {
+  embedded?: boolean;
+  initialAccountId?: string;
+}
+
 /** Modules D & H: Circular Transaction Detection & Hidden Network Discovery. */
-export const NetworkIntelligencePage: React.FC = () => {
+export const NetworkIntelligencePage: React.FC<NetworkIntelligencePageProps> = ({
+  embedded = false,
+  initialAccountId = '',
+}) => {
   const [tab, setTab] = useState<'cycles' | 'hidden'>('cycles');
-  const [accountFilter, setAccountFilter] = useState('');
+  const [accountFilter, setAccountFilter] = useState(initialAccountId);
   const [windowHours, setWindowHours] = useState(72);
   const [cyclesData, setCyclesData] = useState<any | null>(null);
   const [hiddenData, setHiddenData] = useState<any | null>(null);
@@ -39,26 +47,28 @@ export const NetworkIntelligencePage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
-        <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            MODULES D &amp; H · GRAPH INTELLIGENCE
-          </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Network Intelligence</h1>
-          <p className="font-mono text-xs mt-1">
-            TIME-ORDERED CIRCULAR FLOWS · COMMUNITIES · COMMON INTERMEDIARIES &amp; HUBS
-          </p>
+      {!embedded && (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
+          <div>
+            <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
+              MODULES D &amp; H · GRAPH INTELLIGENCE
+            </span>
+            <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Network Intelligence</h1>
+            <p className="font-mono text-xs mt-1">
+              TIME-ORDERED CIRCULAR FLOWS · COMMUNITIES · COMMON INTERMEDIARIES &amp; HUBS
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadAll}
+            disabled={loading}
+            className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Re-scan Network
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={loadAll}
-          disabled={loading}
-          className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Re-scan Network
-        </button>
-      </div>
+      )}
 
       {error && (
         <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs">

@@ -18,8 +18,46 @@ from app.schemas.case import (
     InvestigatorFeedbackResponse
 )
 from app.agents.workflow import execute_investigation_case
+from app.services.auto_investigator import auto_investigator
 
 router = APIRouter(prefix="/investigations", tags=["Investigations"])
+
+
+def _urgency_sort_key(case_obj: InvestigationCase):
+    """Most urgent first: FILE_STR Tier 1 > Tier 2 > Tier 3 > NO_FILE, then highest risk score."""
+    fd = case_obj.filing_decision or ""
+    tier = case_obj.filing_tier or ""
+    if fd == "FILE_STR":
+        tier_rank = {"TIER_1": 0, "TIER_2": 1, "TIER_3": 2}.get(tier, 3)
+    else:
+        tier_rank = 4
+    unreviewed_rank = 0 if case_obj.analyst_review is None else 1
+    return (unreviewed_rank, tier_rank, -float(case_obj.final_risk_score or 0.0), -(case_obj.id or 0))
+
+
+@router.get("/queue/status")
+def get_auto_investigation_queue_status():
+    """Returns status of the background auto-investigation job queue."""
+    return auto_investigator.get_status()
+
+
+@router.post("/auto-run")
+def trigger_auto_investigations(
+    limit: int = Query(default=5, ge=1, le=20),
+    planner_mode: str = Query(default="adaptive"),
+    db: Session = Depends(get_db),
+):
+    """Enqueue top uninvestigated PENDING/TRIAGED alerts into the background AI queue."""
+    enqueued = auto_investigator.enqueue_uninvestigated_alerts(
+        db,
+        limit=limit,
+        planner_mode=planner_mode,
+    )
+    return {
+        "enqueued_count": len(enqueued),
+        "enqueued_jobs": enqueued,
+        "queue": auto_investigator.get_status(),
+    }
 
 
 @router.get("", response_model=List[InvestigationCaseSummaryResponse])
@@ -28,6 +66,7 @@ def list_investigations(
     decision: Optional[str] = None,
     risk_band: Optional[str] = None,
     planner_mode: Optional[str] = None,
+    sort_by: Optional[str] = Query(default=None, description="Optional 'urgency' or 'recent'"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db)
@@ -41,6 +80,11 @@ def list_investigations(
         query = query.filter(InvestigationCase.final_risk_band == risk_band)
     if planner_mode:
         query = query.filter(InvestigationCase.planner_mode == planner_mode)
+
+    if sort_by == "urgency":
+        rows = query.all()
+        rows.sort(key=_urgency_sort_key)
+        return rows[offset : offset + limit]
 
     return query.order_by(InvestigationCase.created_at.desc()).offset(offset).limit(limit).all()
 

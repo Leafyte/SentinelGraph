@@ -1,79 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, MessageSquare } from 'lucide-react';
 import { apiClient, isOffline, subscribeOffline } from '../api/client';
 import { getAnalystAuditId } from '../auth/demoAuth';
 import { InvestigationCaseDetail } from '../types';
-import { RiskBadge } from '../components/RiskBadge';
-import { DecisionBadge } from '../components/DecisionBadge';
 import { AgentTrailCard } from '../components/AgentTrailCard';
-import { NetworkGraphView } from '../components/NetworkGraphView';
 import { SarReportViewer } from '../components/SarReportViewer';
 import { FeedbackModal } from '../components/FeedbackModal';
 import { CaseSummary } from '../components/CaseSummary';
 import { CaseCollaborationPanel } from '../components/CaseCollaborationPanel';
 import { CaseDetectVerifyPanel } from '../components/CaseDetectVerifyPanel';
+import { CaseAssistantDrawer } from '../components/CaseAssistantDrawer';
 import { FilingBadge } from '../components/FilingBadge';
+import { AiSourceBadge } from '../components/AiSourceBadge';
+import { FundFlowPage } from './FundFlowPage';
+import { NetworkIntelligencePage } from './NetworkIntelligencePage';
+import { CrossCasePage } from './CrossCasePage';
+import { EvidenceVaultPage } from './EvidenceVaultPage';
 import { alertTypeLabel, REVIEW_LABEL, byReviewOrder, formatDateTime } from '../labels';
 
-const formatKey = (k: string) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-
-const formatValue = (v: unknown): string => {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'YES' : 'NO';
-  if (typeof v === 'number') return Number.isInteger(v) ? v.toLocaleString('en-IN') : v.toFixed(2);
-  if (Array.isArray(v)) {
-    if (v.length === 0) return 'None';
-    if (v.every((x) => typeof x !== 'object')) return v.join(', ');
-    return `${v.length} item(s)`;
-  }
-  if (typeof v === 'object') return `${Object.keys(v as Record<string, unknown>).length} fields`;
-  return String(v);
-};
-
-const StructuredEvidencePanel: React.FC<{ title: string; subtitle: string; data: Record<string, any> }> = ({
-  title,
-  subtitle,
-  data,
-}) => {
-  const entries = Object.entries(data || {}).filter(
-    ([, v]) => typeof v !== 'object' || v === null || Array.isArray(v),
-  );
-  const hasData = Object.keys(data || {}).length > 0;
-
-  return (
-    <div className="brutal-card overflow-hidden">
-      <div className="px-5 py-3.5 border-b-2 border-black bg-black text-white">
-        <h4 className="font-mono text-xs font-bold uppercase tracking-wider">{title}</h4>
-        <p className="font-mono text-[11px] mt-0.5 opacity-85">{subtitle}</p>
-      </div>
-      {!hasData ? (
-        <div className="p-5 font-mono text-xs">No findings recorded for this agent.</div>
-      ) : (
-        <div className="p-5 space-y-3">
-          {entries.length > 0 && (
-            <dl className="divide-y border-t border-b border-black divide-black text-xs">
-              {entries.map(([k, v]) => (
-                <div key={k} className="py-2 flex items-baseline justify-between gap-4">
-                  <dt className="font-mono uppercase text-[11px]">{formatKey(k)}</dt>
-                  <dd className="font-mono font-bold text-right break-words max-w-[60%]">{formatValue(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <details className="text-xs font-mono">
-            <summary className="cursor-pointer font-bold uppercase select-none underline">
-              Raw JSON payload
-            </summary>
-            <pre className="mt-2 p-4 bg-white border-2 border-black rounded-2xl font-mono text-[11px] overflow-x-auto leading-relaxed">
-              {JSON.stringify(data, null, 2)}
-            </pre>
-          </details>
-        </div>
-      )}
-    </div>
-  );
-};
+type CaseTab = 'summary' | 'money_trail' | 'linked_cases' | 'documents' | 'str_draft' | 'audit';
 
 export const InvestigationDetailPage: React.FC = () => {
   const { caseId } = useParams<{ caseId: string }>();
@@ -82,8 +28,10 @@ export const InvestigationDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [offline, setOffline] = useState(isOffline());
-  const [view, setView] = useState<'summary' | 'report' | 'workspace' | 'details'>('summary');
-  const [activeTab, setActiveTab] = useState<'trail' | 'subagents' | 'hypotheses' | 'audit' | 'score'>('trail');
+  const [tab, setTab] = useState<CaseTab>('summary');
+  const [moneySubTab, setMoneySubTab] = useState<'flow' | 'network'>('flow');
+  const [auditSubTab, setAuditSubTab] = useState<'chain' | 'trail' | 'hypotheses' | 'tasks'>('chain');
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [approving, setApproving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -110,7 +58,7 @@ export const InvestigationDetailPage: React.FC = () => {
 
   const goNext = useCallback(async () => {
     try {
-      const all = await apiClient.getInvestigations({ limit: 200 });
+      const all = await apiClient.getInvestigations({ status: 'COMPLETED', limit: 200 });
       const queue = all.filter((c) => c.case_id !== caseId && !c.analyst_review).sort(byReviewOrder);
       if (queue.length) {
         navigate(`/investigations/${queue[0].case_id}`);
@@ -125,16 +73,16 @@ export const InvestigationDetailPage: React.FC = () => {
   useEffect(() => {
     setSavedMsg(null);
     setActionError(null);
-    setView('summary');
+    setTab('summary');
     fetchDetail();
     apiClient
-      .getInvestigations({ limit: 200 })
+      .getInvestigations({ status: 'COMPLETED', limit: 200 })
       .then((all) => setWaitingCount(all.filter((c) => !c.analyst_review && c.case_id !== caseId).length))
       .catch(() => setWaitingCount(null));
   }, [caseId, fetchDetail]);
 
   useEffect(() => {
-    if (view !== 'details' || activeTab !== 'audit' || !caseId) return;
+    if (tab !== 'audit' || !caseId) return;
     setChain(null);
     apiClient
       .verifyAuditChain(caseId)
@@ -142,7 +90,7 @@ export const InvestigationDetailPage: React.FC = () => {
       .catch((err) =>
         setChain({ valid: false, entries: 0, reason: err instanceof Error ? err.message : String(err) }),
       );
-  }, [view, activeTab, caseId, caseData]);
+  }, [tab, caseId, caseData]);
 
   const report = caseData?.sar_narrative_json || {};
   const blocked = report.verification?.approval_status === 'BLOCKED_UNVERIFIED_CLAIMS';
@@ -154,7 +102,7 @@ export const InvestigationDetailPage: React.FC = () => {
     try {
       await apiClient.submitFeedback(caseId, {
         feedback_type: 'AGREE',
-        notes: 'Approved the recommendation.',
+        notes: 'Approved the AI recommendation after reviewing verified facts.',
         investigator_id: getAnalystAuditId(),
       });
       setSavedMsg('Approved and appended to the audit chain.');
@@ -170,7 +118,7 @@ export const InvestigationDetailPage: React.FC = () => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (!caseData || feedbackOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!caseData || feedbackOpen || assistantOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) {
         return;
       }
@@ -188,7 +136,7 @@ export const InvestigationDetailPage: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [caseData, feedbackOpen, approving, offline, blocked, approve, goNext]);
+  }, [caseData, feedbackOpen, assistantOpen, approving, offline, blocked, approve, goNext]);
 
   if (loading) {
     return <div className="p-12 text-center font-mono text-xs">LOADING CASE…</div>;
@@ -219,28 +167,36 @@ export const InvestigationDetailPage: React.FC = () => {
     );
   }
 
-  const subagents = caseData.subagent_evidence_json || {};
-  const graphData = subagents.graph_data || subagents.graph_evidence || subagents.graph || {};
-  const behaviorData = subagents.behavior_data || subagents.behavior_evidence || subagents.behavior || {};
-  const documentData = subagents.document_data || subagents.document_evidence || subagents.documents || {};
-  const intelligenceData =
-    subagents.intelligence_data || subagents.intelligence_evidence || subagents.intelligence || {};
+  const subjectAccounts: string[] = report.subject_accounts || [];
+  const primaryAccount = subjectAccounts[0] || '';
   const reasoning = caseData.reasoning_json || {};
+  const fiuStr = report.fiu_ind_str || null;
   const latestReview = [...(caseData.feedback || [])].sort((a, b) => b.id - a.id)[0];
 
   return (
     <div className="space-y-5">
-      {/* Back pill */}
-      <button
-        type="button"
-        onClick={() => navigate('/investigations')}
-        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-xs font-bold uppercase transition-colors"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back to cases</span>
-      </button>
+      {/* Top row: Back pill + AI Assistant toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => navigate('/investigations')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-xs font-bold uppercase transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to cases</span>
+        </button>
 
-      {/* Case Header & Actions */}
+        <button
+          type="button"
+          onClick={() => setAssistantOpen((v) => !v)}
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border-2 border-black bg-black text-white hover:bg-white hover:text-black font-mono text-xs font-bold uppercase transition-colors brutal-btn"
+        >
+          <MessageSquare className="h-3.5 w-3.5" />
+          <span>{assistantOpen ? 'Close AI Assistant' : 'Ask Case AI Assistant'}</span>
+        </button>
+      </div>
+
+      {/* Case Header & Sign-Off Controls */}
       <div className="p-6 brutal-card flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -248,12 +204,13 @@ export const InvestigationDetailPage: React.FC = () => {
               {report.subject_name || 'Unknown customer'}
             </h1>
             <FilingBadge decision={report.filing_decision?.decision} tier={report.filing_decision?.tier} />
+            <AiSourceBadge mode={caseData.ai_mode || report.mode} />
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="px-3 py-0.5 rounded-full border-2 border-black font-bold uppercase">
               {alertTypeLabel(report.alert_type)}
             </span>
-            {(report.subject_accounts || []).map((a: string) => (
+            {subjectAccounts.map((a: string) => (
               <span key={a} className="font-bold px-2.5 py-0.5 rounded-full border border-black">
                 {a}
               </span>
@@ -261,6 +218,7 @@ export const InvestigationDetailPage: React.FC = () => {
           </div>
           <p className="text-[11px] font-mono">
             {caseData.case_id} · ALERT {caseData.alert_id} · {formatDateTime(caseData.created_at)}
+            {caseData.file_by_date ? ` · FILE BY ${caseData.file_by_date}` : ''}
           </p>
           {latestReview && (
             <p className="font-mono text-xs pt-2 border-t border-dashed border-black">
@@ -281,7 +239,7 @@ export const InvestigationDetailPage: React.FC = () => {
                 offline
                   ? 'Unavailable in offline snapshot mode'
                   : blocked
-                    ? 'Approval blocked until unverified claims are fixed'
+                    ? 'Approval blocked until all claims pass deterministic fact-checking'
                     : 'Approve recommendation (shortcut: A)'
               }
               className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5"
@@ -294,7 +252,7 @@ export const InvestigationDetailPage: React.FC = () => {
               type="button"
               onClick={() => setFeedbackOpen(true)}
               disabled={offline}
-              title={offline ? 'Unavailable in offline snapshot mode' : 'Record disagreement (shortcut: D)'}
+              title={offline ? 'Unavailable in offline snapshot mode' : 'Disagree & record reason for model retraining (shortcut: D)'}
               className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white disabled:opacity-40 inline-flex items-center gap-1.5"
             >
               <span>Disagree…</span>
@@ -304,7 +262,7 @@ export const InvestigationDetailPage: React.FC = () => {
               type="button"
               onClick={goNext}
               className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5"
-              title="Open the next case awaiting review (shortcut: N)"
+              title="Open the next AI-completed case awaiting sign-off (shortcut: N)"
             >
               <span>Next</span>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -330,24 +288,26 @@ export const InvestigationDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Primary Pill Tabs */}
+      {/* Exact 6 Case Tabs: Summary · Money trail · Linked cases · Documents · STR draft · Audit */}
       <div className="flex flex-wrap items-center gap-2 border-b-2 border-dashed border-black pb-3.5" role="tablist">
         {(
           [
             ['summary', 'Summary'],
-            ['report', 'STR / Memo draft'],
-            ['workspace', 'Tasks & notes'],
-            ['details', 'Technical & audit details'],
+            ['money_trail', 'Money trail'],
+            ['linked_cases', 'Linked cases'],
+            ['documents', 'Documents'],
+            ['str_draft', 'STR draft'],
+            ['audit', `Audit (${caseData.audit_logs?.length || 0})`],
           ] as const
         ).map(([key, label]) => (
           <button
             key={key}
             type="button"
             role="tab"
-            aria-selected={view === key}
-            onClick={() => setView(key)}
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
             className={`px-5 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase transition-colors ${
-              view === key
+              tab === key
                 ? 'bg-black text-white shadow-brutal-sm'
                 : 'bg-white text-black hover:bg-black hover:text-white'
             }`}
@@ -357,44 +317,128 @@ export const InvestigationDetailPage: React.FC = () => {
         ))}
       </div>
 
-      {view === 'summary' && (
+      {/* TAB 1: SUMMARY */}
+      {tab === 'summary' && (
         <div className="space-y-5">
           <CaseSummary caseData={caseData} />
           <CaseDetectVerifyPanel
             caseId={caseData.case_id}
-            subjectAccounts={report.subject_accounts || []}
+            subjectAccounts={subjectAccounts}
           />
         </div>
       )}
 
-      {view === 'workspace' && <CaseCollaborationPanel caseId={caseData.case_id} />}
+      {/* TAB 2: MONEY TRAIL (Fund Flow + Network Intel) */}
+      {tab === 'money_trail' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMoneySubTab('flow')}
+              className={`px-4 py-1.5 rounded-full border-2 border-black font-mono text-[11px] font-bold uppercase ${
+                moneySubTab === 'flow' ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'
+              }`}
+            >
+              Fund Flow Trace
+            </button>
+            <button
+              type="button"
+              onClick={() => setMoneySubTab('network')}
+              className={`px-4 py-1.5 rounded-full border-2 border-black font-mono text-[11px] font-bold uppercase ${
+                moneySubTab === 'network' ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'
+              }`}
+            >
+              Network Intel (Cycles &amp; Clusters)
+            </button>
+          </div>
+          {moneySubTab === 'flow' ? (
+            <FundFlowPage
+              embedded
+              initialAccountId={primaryAccount}
+              initialOriginTxn={caseData.origin_txn_id || ''}
+            />
+          ) : (
+            <NetworkIntelligencePage embedded initialAccountId={primaryAccount} />
+          )}
+        </div>
+      )}
 
-      {view === 'report' && (
-        <SarReportViewer
-          reportText={caseData.sar_report_text}
-          sarJson={caseData.sar_narrative_json}
-          caseId={caseData.case_id}
+      {/* TAB 3: LINKED CASES (Cross-Case) */}
+      {tab === 'linked_cases' && (
+        <CrossCasePage embedded initialAccountQuery={primaryAccount} />
+      )}
+
+      {/* TAB 4: DOCUMENTS (Evidence Vault + AI Document Reading) */}
+      {tab === 'documents' && (
+        <EvidenceVaultPage
+          embedded
+          initialCaseId={caseData.case_id}
+          initialAccountId={primaryAccount}
         />
       )}
 
-      {view === 'details' && (
+      {/* TAB 5: STR DRAFT (FIU-IND STR Structure + Verified Narrative) */}
+      {tab === 'str_draft' && (
+        <div className="space-y-5">
+          {fiuStr && (
+            <div className="brutal-card p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
+                  FIU-IND Structured STR Metadata
+                </h3>
+                <AiSourceBadge mode={report.mode || caseData.ai_mode} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+                <div className="p-3 rounded-2xl border border-black space-y-1">
+                  <div className="text-[10px] font-bold uppercase opacity-75">Report Details</div>
+                  <div>Ref: {fiuStr.report_details?.case_id || caseData.case_id}</div>
+                  <div>Type: {fiuStr.report_details?.report_type || 'STR'}</div>
+                  <div>Tier: {fiuStr.report_details?.filing_tier || '—'}</div>
+                  {fiuStr.report_details?.file_by_date && (
+                    <div className="font-bold">File by: {fiuStr.report_details.file_by_date}</div>
+                  )}
+                </div>
+                <div className="p-3 rounded-2xl border border-black space-y-1">
+                  <div className="text-[10px] font-bold uppercase opacity-75">Principal Officer</div>
+                  <div>{fiuStr.principal_officer?.name || 'Principal Officer, Susheva Bank'}</div>
+                  <div>{fiuStr.principal_officer?.designation || 'Compliance & FIU-IND Reporting'}</div>
+                  <div>{fiuStr.principal_officer?.institution || 'Susheva Bank'}</div>
+                </div>
+                <div className="p-3 rounded-2xl border border-black space-y-1">
+                  <div className="text-[10px] font-bold uppercase opacity-75">Linked Entities &amp; Txns</div>
+                  <div>Individuals: {(fiuStr.linked_individuals || []).length}</div>
+                  <div>Accounts: {(fiuStr.linked_accounts || []).length}</div>
+                  <div>Transactions: {(fiuStr.transactions || []).length}</div>
+                </div>
+              </div>
+            </div>
+          )}
+          <SarReportViewer
+            reportText={caseData.sar_report_text}
+            sarJson={caseData.sar_narrative_json}
+            caseId={caseData.case_id}
+          />
+        </div>
+      )}
+
+      {/* TAB 6: AUDIT (SHA-256 Chain + Agent/Tool Trail + Hypotheses + Tasks) */}
+      {tab === 'audit' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ['trail', `Agent steps (${caseData.agent_trail_json?.length || 0})`],
-                ['subagents', 'Evidence collected'],
+                ['chain', `Hash-chained audit (${caseData.audit_logs?.length || 0})`],
+                ['trail', `Agent & tool steps (${caseData.agent_trail_json?.length || 0})`],
                 ['hypotheses', `Hypotheses (${caseData.hypotheses?.length || 0})`],
-                ['score', 'Risk score'],
-                ['audit', `Audit chain (${caseData.audit_logs?.length || 0})`],
+                ['tasks', 'Tasks & notes'],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setActiveTab(key)}
+                onClick={() => setAuditSubTab(key)}
                 className={`px-4 py-1.5 rounded-full border-2 border-black font-mono text-[11px] font-bold uppercase transition-colors ${
-                  activeTab === key ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'
+                  auditSubTab === key ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'
                 }`}
               >
                 {label}
@@ -402,154 +446,11 @@ export const InvestigationDetailPage: React.FC = () => {
             ))}
           </div>
 
-          {activeTab === 'trail' && (
-            <div className="brutal-card overflow-hidden">
-              <div className="px-5 py-3.5 border-b-2 border-black bg-black text-white flex items-center justify-between">
-                <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
-                  Execution trace ({caseData.planner_mode} planner)
-                </h3>
-                <span className="font-mono text-[11px]">SELECT A STEP TO INSPECT PAYLOAD</span>
-              </div>
-              <div>
-                {caseData.agent_trail_json?.length ? (
-                  caseData.agent_trail_json.map((step, idx) => (
-                    <AgentTrailCard key={idx} step={step} stepIndex={idx} />
-                  ))
-                ) : (
-                  <div className="p-6 text-center font-mono text-xs">No execution steps recorded.</div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'subagents' && (
-            <div className="space-y-5">
-              <div className="p-6 brutal-card space-y-3">
-                <div className="border-b-2 border-dashed border-black pb-2">
-                  <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
-                    Graph relationship analysis (2-hop)
-                  </h3>
-                  <p className="font-mono text-[11px]">Directed NetworkX subgraph around the subject account</p>
-                </div>
-                <NetworkGraphView graphData={graphData} />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <StructuredEvidencePanel
-                  title="Behavior baseline"
-                  subtitle="Comparison against the account's own 45-day history"
-                  data={behaviorData}
-                />
-                <StructuredEvidencePanel
-                  title="KYC & document review"
-                  subtitle="Occupation and account profile extraction from KYC notes"
-                  data={documentData}
-                />
-              </div>
-
-              <StructuredEvidencePanel
-                title="Watchlist screening (mocked)"
-                subtitle="Simulated PEP and sanctions checks — no live external watchlist feed"
-                data={intelligenceData}
-              />
-            </div>
-          )}
-
-          {activeTab === 'hypotheses' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {caseData.hypotheses?.map((h) => (
-                  <div key={h.id} className="p-5 brutal-card space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2">
-                      <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full border border-black">
-                        {h.hypothesis_id}
-                      </span>
-                      <span
-                        className={`px-3 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase border-2 border-black ${
-                          h.status === 'SUPPORTED' ? 'bg-black text-white' : 'bg-white text-black'
-                        }`}
-                      >
-                        {h.status} · {(h.probability * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <h4 className="font-display text-sm font-bold">{h.title}</h4>
-                    <p className="text-xs leading-relaxed">{h.description}</p>
-                    {h.corroborating_evidence && h.corroborating_evidence.length > 0 && (
-                      <div className="pt-2 border-t border-dashed border-black">
-                        <div className="font-mono text-[10px] font-bold uppercase mb-1">Corroborating</div>
-                        <ul className="list-disc pl-4 space-y-0.5 text-xs">
-                          {h.corroborating_evidence.map((item, i) => (
-                            <li key={i}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {h.contradicting_evidence && h.contradicting_evidence.length > 0 && (
-                      <div className="pt-2 border-t border-dashed border-black">
-                        <div className="font-mono text-[10px] font-bold uppercase mb-1">Contradicting</div>
-                        <ul className="list-disc pl-4 space-y-0.5 text-xs">
-                          {h.contradicting_evidence.map((item, i) => (
-                            <li key={i}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="p-5 brutal-card space-y-2">
-                <h4 className="font-mono text-xs font-bold uppercase tracking-wider border-b-2 border-dashed border-black pb-1.5">
-                  Preliminary synthesis
-                </h4>
-                <p className="text-xs leading-relaxed">
-                  {reasoning.synthesis_summary ||
-                    reasoning.synthesis ||
-                    'No preliminary synthesis was recorded for this case.'}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'score' && (
-            <div className="p-6 brutal-card space-y-4">
-              <div className="flex flex-wrap items-center gap-8">
-                <div>
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider block mb-1.5">
-                    Weighted risk score
-                  </span>
-                  <RiskBadge band={caseData.final_risk_band} score={caseData.final_risk_score} size="lg" />
-                </div>
-                <div>
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider block mb-1.5">
-                    Score-band policy
-                  </span>
-                  {['ALLOW', 'REVIEW', 'BLOCK'].includes(caseData.final_decision) ? (
-                    <DecisionBadge decision={caseData.final_decision} size="lg" />
-                  ) : (
-                    <span className="font-mono text-xs font-bold uppercase px-3.5 py-1 rounded-full border-2 border-black bg-black text-white">
-                      ANALYST OVERRIDE: {caseData.final_decision}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <p className="text-xs">
-                The weighted score is used only to assign urgency tiering. The filing decision itself is made
-                deterministically from corroborated ledger evidence.
-              </p>
-              {caseData.decision_rationale && (
-                <p className="p-4 bg-white border-2 border-dashed border-black rounded-2xl text-xs font-mono">
-                  {caseData.decision_rationale}
-                </p>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'audit' && (
+          {auditSubTab === 'chain' && (
             <div className="brutal-card overflow-hidden">
               <div className="px-5 py-3.5 border-b-2 border-black bg-black text-white flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-mono text-xs font-bold uppercase tracking-wider">
-                  SHA-256 hash-chained audit trail
+                  SHA-256 hash-chained audit trail (includes LLM calls &amp; sign-offs)
                 </h4>
                 <span
                   className={`text-xs font-mono font-bold px-3 py-0.5 rounded-full border ${
@@ -559,7 +460,6 @@ export const InvestigationDetailPage: React.FC = () => {
                         ? 'bg-white text-black border-white'
                         : 'bg-black text-white border-white underline'
                   }`}
-                  title={chain?.reason ?? 'Each entry hashes the previous entry hash.'}
                 >
                   {!chain
                     ? 'VERIFYING CHAIN…'
@@ -608,16 +508,82 @@ export const InvestigationDetailPage: React.FC = () => {
               </div>
             </div>
           )}
+
+          {auditSubTab === 'trail' && (
+            <div className="brutal-card overflow-hidden">
+              <div className="px-5 py-3.5 border-b-2 border-black bg-black text-white flex items-center justify-between">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wider">
+                  Execution trace ({caseData.planner_mode} planner)
+                </h3>
+                <span className="font-mono text-[11px]">SELECT A STEP TO INSPECT PAYLOAD</span>
+              </div>
+              <div>
+                {caseData.agent_trail_json?.length ? (
+                  caseData.agent_trail_json.map((step, idx) => (
+                    <AgentTrailCard key={idx} step={step} stepIndex={idx} />
+                  ))
+                ) : (
+                  <div className="p-6 text-center font-mono text-xs">No execution steps recorded.</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {auditSubTab === 'hypotheses' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {caseData.hypotheses?.map((h) => (
+                  <div key={h.id} className="p-5 brutal-card space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2">
+                      <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full border border-black">
+                        {h.hypothesis_id}
+                      </span>
+                      <span
+                        className={`px-3 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase border-2 border-black ${
+                          h.status === 'SUPPORTED' ? 'bg-black text-white' : 'bg-white text-black'
+                        }`}
+                      >
+                        {h.status} · {(h.probability * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <h4 className="font-display text-sm font-bold">{h.title}</h4>
+                    <p className="text-xs leading-relaxed">{h.description}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="p-5 brutal-card space-y-2">
+                <h4 className="font-mono text-xs font-bold uppercase tracking-wider border-b-2 border-dashed border-black pb-1.5">
+                  Preliminary synthesis
+                </h4>
+                <p className="text-xs leading-relaxed">
+                  {reasoning.synthesis_summary ||
+                    reasoning.synthesis ||
+                    'No preliminary synthesis was recorded for this case.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {auditSubTab === 'tasks' && <CaseCollaborationPanel caseId={caseData.case_id} />}
         </div>
       )}
 
+      {/* Side-panel AI Assistant */}
+      <CaseAssistantDrawer
+        caseId={caseData.case_id}
+        subjectAccount={primaryAccount}
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+      />
+
+      {/* Disagree / Override Feedback Modal (feeds triage & ML retraining) */}
       <FeedbackModal
         caseId={caseData.case_id}
         filingDecision={report.filing_decision?.decision}
         isOpen={feedbackOpen}
         onClose={() => setFeedbackOpen(false)}
         onSubmitted={() => {
-          setSavedMsg('Decision recorded in the audit chain.');
+          setSavedMsg('Decision recorded in the audit chain & fed back to triage model.');
           fetchDetail();
         }}
       />

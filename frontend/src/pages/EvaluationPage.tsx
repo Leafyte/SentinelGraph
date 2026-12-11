@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Play } from 'lucide-react';
 import { apiClient, isOffline, subscribeOffline } from '../api/client';
 import { EvaluationMetric } from '../types';
+import { RiskAnomalyPage } from './RiskAnomalyPage';
 import { alertTypeLabel } from '../labels';
 
 const pct = (x?: number) => (x === undefined || x === null ? '—' : `${(x * 100).toFixed(1)}%`);
@@ -25,6 +26,7 @@ const StatCell: React.FC<{
 );
 
 export const EvaluationPage: React.FC = () => {
+  const [section, setSection] = useState<'benchmark' | 'risk_ml'>('benchmark');
   const [ev, setEv] = useState<EvaluationMetric | null>(null);
   const [history, setHistory] = useState<EvaluationMetric[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,6 +93,40 @@ export const EvaluationPage: React.FC = () => {
           {running ? 'Running on 120 alerts…' : 'Run evaluation (120)'}
         </button>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'benchmark'}
+          onClick={() => setSection('benchmark')}
+          className={`px-5 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase transition-colors ${
+            section === 'benchmark'
+              ? 'bg-black text-white shadow-brutal-sm'
+              : 'bg-white text-black hover:bg-black hover:text-white'
+          }`}
+        >
+          Held-Out Benchmark &amp; Ablation
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'risk_ml'}
+          onClick={() => setSection('risk_ml')}
+          className={`px-5 py-2 rounded-full border-2 border-black font-mono text-xs font-bold uppercase transition-colors ${
+            section === 'risk_ml'
+              ? 'bg-black text-white shadow-brutal-sm'
+              : 'bg-white text-black hover:bg-black hover:text-white'
+          }`}
+        >
+          Risk &amp; ML Models
+        </button>
+      </div>
+
+      {section === 'risk_ml' ? (
+        <RiskAnomalyPage />
+      ) : (
+        <>
 
       {error && (
         <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs flex items-center justify-between gap-3">
@@ -310,6 +346,8 @@ export const EvaluationPage: React.FC = () => {
               ))}
             </div>
           </section>
+        </>
+      )}
         </>
       )}
     </div>

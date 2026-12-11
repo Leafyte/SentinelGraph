@@ -5,11 +5,21 @@ import { apiClient } from '../api/client';
 import { NetworkGraphView } from '../components/NetworkGraphView';
 import { formatDateTime } from '../labels';
 
+interface FundFlowPageProps {
+  embedded?: boolean;
+  initialAccountId?: string;
+  initialOriginTxn?: string;
+}
+
 /** Modules B, C & E: Multi-Layer Fund Flow Reconstruction, Interactive Graph & Chronological Timeline. */
-export const FundFlowPage: React.FC = () => {
+export const FundFlowPage: React.FC<FundFlowPageProps> = ({
+  embedded = false,
+  initialAccountId = '',
+  initialOriginTxn = '',
+}) => {
   const [params] = useSearchParams();
-  const [originTxn, setOriginTxn] = useState(params.get('txn') || '');
-  const [accountId, setAccountId] = useState(params.get('account') || '');
+  const [originTxn, setOriginTxn] = useState(initialOriginTxn || params.get('txn') || '');
+  const [accountId, setAccountId] = useState(initialAccountId || params.get('account') || '');
   const [maxHops, setMaxHops] = useState(4);
   const [windowHours, setWindowHours] = useState(72);
   const [method, setMethod] = useState<'PROPORTIONAL' | 'FIFO'>('PROPORTIONAL');
@@ -61,10 +71,10 @@ export const FundFlowPage: React.FC = () => {
   }, [originTxn, accountId, maxHops, windowHours, method]);
 
   useEffect(() => {
-    if (params.get('txn') || params.get('account')) {
+    if (initialOriginTxn || initialAccountId || params.get('txn') || params.get('account')) {
       runTrace();
     }
-  }, [params]);
+  }, [params, initialOriginTxn, initialAccountId]);
 
   const exportSnapshotJson = () => {
     if (!result) return;
@@ -81,29 +91,31 @@ export const FundFlowPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
-        <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            MODULES B, C &amp; E · EXACT DECIMAL RECONSTRUCTION
-          </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">
-            Fund Flow Reconstruction
-          </h1>
-          <p className="font-mono text-xs mt-1">
-            MULTI-HOP CONSERVATION · SPLIT &amp; CONSOLIDATION DETECTION · CHRONOLOGICAL TIMELINE
-          </p>
+      {!embedded && (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
+          <div>
+            <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
+              MODULES B, C &amp; E · EXACT DECIMAL RECONSTRUCTION
+            </span>
+            <h1 className="font-display text-2xl font-bold uppercase tracking-tight">
+              Fund Flow Reconstruction
+            </h1>
+            <p className="font-mono text-xs mt-1">
+              MULTI-HOP CONSERVATION · SPLIT &amp; CONSOLIDATION DETECTION · CHRONOLOGICAL TIMELINE
+            </p>
+          </div>
+          {result && (
+            <button
+              type="button"
+              onClick={exportSnapshotJson}
+              className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Snapshot (JSON)
+            </button>
+          )}
         </div>
-        {result && (
-          <button
-            type="button"
-            onClick={exportSnapshotJson}
-            className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5 self-start sm:self-auto"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export Snapshot (JSON)
-          </button>
-        )}
-      </div>
+      )}
 
       {/* Parameter Form */}
       <div className="brutal-card p-5 space-y-4">

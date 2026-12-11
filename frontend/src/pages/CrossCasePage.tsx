@@ -3,9 +3,17 @@ import { Link } from 'react-router-dom';
 import { Search, RefreshCw } from 'lucide-react';
 import { apiClient } from '../api/client';
 
+interface CrossCasePageProps {
+  embedded?: boolean;
+  initialAccountQuery?: string;
+}
+
 /** Module I: Cross-Case Account Intelligence (strictly scoped to authorized cases). */
-export const CrossCasePage: React.FC = () => {
-  const [query, setQuery] = useState('');
+export const CrossCasePage: React.FC<CrossCasePageProps> = ({
+  embedded = false,
+  initialAccountQuery = '',
+}) => {
+  const [query, setQuery] = useState(initialAccountQuery);
   const [minShared, setMinShared] = useState(1);
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,26 +42,28 @@ export const CrossCasePage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
-        <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            MODULE I · MULTI-INVESTIGATION INTELLIGENCE
-          </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Cross-Case Intelligence</h1>
-          <p className="font-mono text-xs mt-1">
-            RECURRING INTERMEDIARIES · OVERLAPPING NETWORKS · SHARED PAYMENT REFERENCES
-          </p>
+      {!embedded && (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
+          <div>
+            <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
+              MODULE I · MULTI-INVESTIGATION INTELLIGENCE
+            </span>
+            <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Cross-Case Intelligence</h1>
+            <p className="font-mono text-xs mt-1">
+              RECURRING INTERMEDIARIES · OVERLAPPING NETWORKS · SHARED PAYMENT REFERENCES
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
+      )}
 
       {error && (
         <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs">

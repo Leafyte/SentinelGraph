@@ -76,6 +76,18 @@ export interface InvestigationCaseDetail {
   final_risk_score: number;
   final_risk_band: RiskBand;
   final_decision: DecisionPolicy;
+  filing_decision?: 'FILE_STR' | 'NO_FILE' | null;
+  filing_tier?: string | null;
+  report_status?: string | null;
+  subject_name?: string | null;
+  headline?: string | null;
+  analyst_review?: string | null;
+  ai_confidence?: number | null;
+  verified_claims?: number;
+  total_claims?: number;
+  file_by_date?: string | null;
+  ai_mode?: string | null;
+  origin_txn_id?: string | null;
   decision_rationale?: string;
   created_at: string;
   completed_at?: string;
@@ -114,9 +126,32 @@ export interface InvestigationCaseSummary {
   subject_name?: string | null;
   headline?: string | null;
   analyst_review?: string | null;
+  ai_confidence?: number | null;
+  verified_claims?: number;
+  total_claims?: number;
+  file_by_date?: string | null;
+  ai_mode?: string | null;
   decision_rationale?: string;
   created_at: string;
   completed_at?: string;
+}
+
+export interface AutoQueueStatus {
+  concurrency_limit: number;
+  queued: number;
+  running: number;
+  completed: number;
+  failed: number;
+  active_total: number;
+  recent_jobs: Array<{
+    job_id: string;
+    alert_id: string;
+    case_id?: string | null;
+    status: string;
+    error?: string | null;
+    enqueued_at?: string;
+    completed_at?: string | null;
+  }>;
 }
 
 export interface EvaluationMetric {

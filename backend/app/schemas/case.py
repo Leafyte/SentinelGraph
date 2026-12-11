@@ -91,6 +91,11 @@ class InvestigationCaseSummaryResponse(BaseModel):
     subject_name: Optional[str] = None
     headline: Optional[str] = None
     analyst_review: Optional[str] = None
+    ai_confidence: Optional[float] = None
+    verified_claims: int = 0
+    total_claims: int = 0
+    file_by_date: Optional[str] = None
+    ai_mode: Optional[str] = None
     decision_rationale: Optional[str]
     created_at: datetime.datetime
     completed_at: Optional[datetime.datetime]

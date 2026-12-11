@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { AlertsPage } from './pages/AlertsPage';
@@ -9,14 +9,7 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { EvaluationPage } from './pages/EvaluationPage';
 import { AdminPage } from './pages/AdminPage';
 import { EntityExplorerPage } from './pages/EntityExplorerPage';
-import { TransactionExplorerPage } from './pages/TransactionExplorerPage';
-import { FundFlowPage } from './pages/FundFlowPage';
-import { NetworkIntelligencePage } from './pages/NetworkIntelligencePage';
-import { RiskAnomalyPage } from './pages/RiskAnomalyPage';
-import { CrossCasePage } from './pages/CrossCasePage';
-import { AssistantPage } from './pages/AssistantPage';
-import { EvidenceVaultPage } from './pages/EvidenceVaultPage';
-import { FundRecoveryPage } from './pages/FundRecoveryPage';
+import { SearchPage } from './pages/SearchPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { DetectPage } from './pages/DetectPage';
 import { VerifyPage } from './pages/VerifyPage';
@@ -56,24 +49,19 @@ export const App: React.FC = () => {
           <Route index element={<Dashboard />} />
           <Route path="investigations" element={<InvestigationsPage />} />
           <Route path="investigations/:caseId" element={<InvestigationDetailPage />} />
-          <Route path="detect" element={<DetectPage />} />
-          <Route path="verify" element={<VerifyPage />} />
-          <Route path="verify/:verificationId" element={<VerificationDetailPage />} />
           <Route path="alerts" element={<AlertsPage />} />
-          <Route path="transactions" element={<TransactionExplorerPage />} />
-          <Route path="fund-flow" element={<FundFlowPage />} />
-          <Route path="network" element={<NetworkIntelligencePage />} />
-          <Route path="risk-anomalies" element={<RiskAnomalyPage />} />
-          <Route path="cross-case" element={<CrossCasePage />} />
-          <Route path="assistant" element={<AssistantPage />} />
-          <Route path="evidence" element={<EvidenceVaultPage />} />
-          <Route path="recovery" element={<FundRecoveryPage />} />
-          <Route path="reports" element={<ReportsPage />} />
-          <Route path="entities" element={<EntityExplorerPage />} />
+          <Route path="search" element={<SearchPage />} />
+          <Route path="transactions" element={<Navigate to="/search" replace />} />
+          <Route path="entities" element={<Navigate to="/search" replace />} />
           <Route path="entities/:entityId" element={<EntityExplorerPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="audit" element={<AuditLogPage />} />
           <Route path="evaluation" element={<EvaluationPage />} />
           <Route path="admin" element={<AdminPage />} />
+          {/* Retained deep links for DETECT & VERIFY */}
+          <Route path="detect" element={<DetectPage />} />
+          <Route path="verify" element={<VerifyPage />} />
+          <Route path="verify/:verificationId" element={<VerificationDetailPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

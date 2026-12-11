@@ -2,15 +2,26 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Upload, Download, History } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { InvestigationCaseSummary } from '../types';
+import { AiSourceBadge } from '../components/AiSourceBadge';
 import { formatDateTime } from '../labels';
 
-/** Module L: Digital Evidence Management Vault (Immutable SHA-256 Storage + Access History). */
-export const EvidenceVaultPage: React.FC = () => {
+interface EvidenceVaultPageProps {
+  embedded?: boolean;
+  initialCaseId?: string;
+  initialAccountId?: string;
+}
+
+/** Module L: Digital Evidence Management Vault (Immutable SHA-256 Storage + AI Document Reading). */
+export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
+  embedded = false,
+  initialCaseId = '',
+  initialAccountId = '',
+}) => {
   const [items, setItems] = useState<any[]>([]);
   const [cases, setCases] = useState<InvestigationCaseSummary[]>([]);
   const [file, setFile] = useState<File | null>(null);
-  const [caseId, setCaseId] = useState('');
-  const [accountId, setAccountId] = useState('');
+  const [caseId, setCaseId] = useState(initialCaseId);
+  const [accountId, setAccountId] = useState(initialAccountId);
   const [txnId, setTxnId] = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState('');
@@ -19,18 +30,23 @@ export const EvidenceVaultPage: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [historyModal, setHistoryModal] = useState<any | null>(null);
 
+  useEffect(() => {
+    if (initialCaseId) setCaseId(initialCaseId);
+    if (initialAccountId) setAccountId(initialAccountId);
+  }, [initialCaseId, initialAccountId]);
+
   const load = useCallback(async () => {
     try {
       const [evList, caseList] = await Promise.all([
-        apiClient.listEvidence(),
-        apiClient.getInvestigations({ limit: 100 }),
+        apiClient.listEvidence(initialCaseId ? { case_id: initialCaseId } : undefined),
+        embedded ? Promise.resolve([]) : apiClient.getInvestigations({ limit: 100 }),
       ]);
       setItems(evList);
       setCases(caseList);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, []);
+  }, [initialCaseId, embedded]);
 
   useEffect(() => {
     load();
@@ -73,15 +89,17 @@ export const EvidenceVaultPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="pb-4 border-b-2 border-dashed border-black">
-        <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-          MODULE L · IMMUTABLE EVIDENCE VAULT
-        </span>
-        <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Evidence Management</h1>
-        <p className="font-mono text-xs mt-1">
-          CRYPTOGRAPHIC SHA-256 HASHING · CASE / ACCOUNT / TXN LINKAGE · ACCESS AUDIT LOGS
-        </p>
-      </div>
+      {!embedded && (
+        <div className="pb-4 border-b-2 border-dashed border-black">
+          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
+            MODULE L · IMMUTABLE EVIDENCE VAULT
+          </span>
+          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Evidence Management</h1>
+          <p className="font-mono text-xs mt-1">
+            CRYPTOGRAPHIC SHA-256 HASHING · AI DOCUMENT EXTRACTION · ACCESS AUDIT LOGS
+          </p>
+        </div>
+      )}
 
       {notice && (
         <div className="px-5 py-3 rounded-full border-2 border-black bg-white shadow-brutal-sm font-mono text-xs">
@@ -198,6 +216,44 @@ export const EvidenceVaultPage: React.FC = () => {
                         {ev.evidence_id} · {(ev.file_size_bytes / 1024).toFixed(1)} KB
                       </div>
                       {ev.description && <div className="text-[11px] mt-0.5">{ev.description}</div>}
+                      {ev.extracted_document && (
+                        <div className="mt-2 p-2.5 rounded-xl border border-dashed border-black bg-white space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-black text-white">
+                              FROM CUSTOMER DOCUMENT · NOT VERIFIED FROM LEDGER
+                            </span>
+                            <AiSourceBadge mode={ev.extracted_document.mode} />
+                          </div>
+                          <div className="font-mono text-[10px] space-y-0.5">
+                            {ev.extracted_document.extracted_fields?.business_name && (
+                              <div>
+                                <strong>Business:</strong> {ev.extracted_document.extracted_fields.business_name}
+                              </div>
+                            )}
+                            {ev.extracted_document.extracted_fields?.gst_number && (
+                              <div>
+                                <strong>GSTIN:</strong> {ev.extracted_document.extracted_fields.gst_number}
+                              </div>
+                            )}
+                            {(ev.extracted_document.extracted_fields?.amounts || []).length > 0 && (
+                              <div>
+                                <strong>Amounts:</strong>{' '}
+                                {ev.extracted_document.extracted_fields.amounts.join(', ')}
+                              </div>
+                            )}
+                            {(ev.extracted_document.extracted_fields?.dates || []).length > 0 && (
+                              <div>
+                                <strong>Dates:</strong> {ev.extracted_document.extracted_fields.dates.join(', ')}
+                              </div>
+                            )}
+                            {ev.extracted_document.extracted_fields?.summary && (
+                              <div className="opacity-85">
+                                {ev.extracted_document.extracted_fields.summary}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-mono text-[11px] space-y-0.5">
                       {ev.case_id && <div>CASE: {ev.case_id}</div>}

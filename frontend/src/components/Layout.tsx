@@ -1,27 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Bell,
   FolderOpen,
+  Bell,
+  Search,
+  FileSpreadsheet,
   FileCheck2,
   BarChart2,
   SlidersHorizontal,
   LogOut,
-  Search,
-  Network,
-  ArrowLeftRight,
-  GitBranch,
-  Radar,
-  Share2,
-  MessageSquare,
-  Paperclip,
-  Landmark,
-  FileSpreadsheet,
-  ShieldAlert,
-  ShieldCheck,
-  ChevronDown,
-  Briefcase,
+  Menu,
+  X,
 } from 'lucide-react';
 import { apiClient, isOffline, subscribeOffline, isWaking, subscribeWaking } from '../api/client';
 import { BANK_NAME, DemoSession } from '../auth/demoAuth';
@@ -31,31 +21,33 @@ interface LayoutProps {
   onLogout: () => void;
 }
 
-interface NavChild {
+interface SidebarItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   count?: number | null;
+  end?: boolean;
 }
 
-interface NavGroup {
-  id: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  to?: string; // direct link when no children
-  children?: NavChild[];
-}
-
-const isRouteMatch = (pathname: string, to: string) =>
-  to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
-
+/**
+ * AI-First Investigation Desk Layout.
+ * Exact sidebar order:
+ * Overview · Cases · Alerts · Search · Reports & FIU · Audit Trail · Evaluation · Demo controls (bottom)
+ */
 export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
   const location = useLocation();
-  const [health, setHealth] = useState<{ status: string; llm_mode: string; groq_model: string; timestamp?: string } | null>(null);
+  const [health, setHealth] = useState<{
+    status: string;
+    llm_mode?: string;
+    llm_provider?: string;
+    llm_model?: string;
+    groq_model?: string;
+  } | null>(null);
   const [offline, setOffline] = useState(isOffline());
   const [waking, setWaking] = useState(isWaking());
   const [pendingReviewCount, setPendingReviewCount] = useState<number | null>(null);
   const [pendingAlertCount, setPendingAlertCount] = useState<number | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribeWake = subscribeWaking(setWaking);
@@ -63,7 +55,7 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
     apiClient
       .getHealth()
       .then(setHealth)
-      .catch(() => setHealth({ status: 'error', llm_mode: 'unknown', groq_model: 'unknown' }));
+      .catch(() => setHealth({ status: 'error', llm_mode: 'unknown' }));
     return () => {
       unsubscribe();
       unsubscribeWake();
@@ -72,363 +64,201 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
 
   useEffect(() => {
     apiClient
-      .getInvestigations({ limit: 200 })
+      .getInvestigations({ status: 'COMPLETED', limit: 200 })
       .then((cases) => setPendingReviewCount(cases.filter((c) => !c.analyst_review).length))
       .catch(() => setPendingReviewCount(null));
-    apiClient.getAlertStats().then((stats) => setPendingAlertCount(stats.pending_alerts)).catch(() => setPendingAlertCount(null));
+    apiClient
+      .getAlertStats()
+      .then((stats) => setPendingAlertCount(stats.pending_alerts))
+      .catch(() => setPendingAlertCount(null));
   }, [location.pathname]);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  const primaryNav: SidebarItem[] = [
+    { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: '/investigations', label: 'Cases', icon: FolderOpen, count: pendingReviewCount },
+    { to: '/alerts', label: 'Alerts', icon: Bell, count: pendingAlertCount },
+    { to: '/search', label: 'Search', icon: Search },
+    { to: '/reports', label: 'Reports & FIU', icon: FileSpreadsheet },
+    { to: '/audit', label: 'Audit Trail', icon: FileCheck2 },
+    { to: '/evaluation', label: 'Evaluation', icon: BarChart2 },
+  ];
+
+  const isHealthy = !offline && health?.status === 'healthy';
+  const llmProvider = (health?.llm_provider || '').toUpperCase();
   const statusText = offline
     ? 'OFFLINE SNAPSHOT'
     : !health
       ? 'CONNECTING…'
       : health.status === 'healthy'
-        ? health.llm_mode === 'live_groq'
-          ? 'LIVE · GROQ'
-          : 'LIVE · DETERMINISTIC'
+        ? llmProvider && llmProvider !== 'MOCK'
+          ? `LIVE · ${llmProvider}`
+          : 'LIVE · FALLBACK/MOCK'
         : 'SERVER ERROR';
 
-  const navGroups: NavGroup[] = useMemo(
-    () => [
-      { id: 'overview', label: 'Overview', icon: LayoutDashboard, to: '/' },
-      {
-        id: 'triage',
-        label: 'Triage & Detection',
-        icon: ShieldAlert,
-        children: [
-          { to: '/detect', label: 'DETECT', icon: ShieldAlert },
-          { to: '/alerts', label: 'Alerts', icon: Bell, count: pendingAlertCount },
-          { to: '/risk-anomalies', label: 'Risk & ML', icon: Radar },
-        ],
-      },
-      {
-        id: 'investigations',
-        label: 'Investigations',
-        icon: FolderOpen,
-        children: [
-          { to: '/investigations', label: 'Cases', icon: FolderOpen, count: pendingReviewCount },
-          { to: '/verify', label: 'VERIFY', icon: ShieldCheck },
-          { to: '/cross-case', label: 'Cross-Case', icon: Share2 },
-          { to: '/assistant', label: 'AI Assistant', icon: MessageSquare },
-        ],
-      },
-      {
-        id: 'tracing',
-        label: 'Financial Tracing',
-        icon: GitBranch,
-        children: [
-          { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
-          { to: '/fund-flow', label: 'Fund Flow', icon: GitBranch },
-          { to: '/network', label: 'Network Intel', icon: Network },
-          { to: '/entities', label: 'Entity Explorer', icon: Search },
-        ],
-      },
-      {
-        id: 'evidence',
-        label: 'Evidence & Filing',
-        icon: Briefcase,
-        children: [
-          { to: '/evidence', label: 'Evidence Vault', icon: Paperclip },
-          { to: '/reports', label: 'Reports & FIU', icon: FileSpreadsheet },
-          { to: '/recovery', label: 'Fund Recovery', icon: Landmark },
-        ],
-      },
-      {
-        id: 'governance',
-        label: 'Governance',
-        icon: SlidersHorizontal,
-        children: [
-          { to: '/audit', label: 'Audit Trail', icon: FileCheck2 },
-          { to: '/evaluation', label: 'Evaluation', icon: BarChart2 },
-          { to: '/admin', label: 'Administration', icon: SlidersHorizontal },
-        ],
-      },
-    ],
-    [pendingAlertCount, pendingReviewCount],
-  );
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full justify-between p-4 gap-4">
+      <div className="space-y-4">
+        {/* Brand */}
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 p-3 rounded-3xl border-2 border-black bg-black text-white shadow-brutal-sm hover:bg-white hover:text-black transition-colors"
+        >
+          <span className="h-9 w-9 rounded-full bg-white text-black border border-black flex items-center justify-center font-mono font-bold text-xs shrink-0">
+            SB
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block font-display text-sm font-bold uppercase tracking-wide truncate">
+              {BANK_NAME}
+            </span>
+            <span className="block font-mono text-[10px] uppercase tracking-wider opacity-85 truncate">
+              SentinelGraph · AI Desk
+            </span>
+          </span>
+        </Link>
 
-  const activeGroupId = useMemo(() => {
-    const match = navGroups.find((g) => g.children?.some((c) => isRouteMatch(location.pathname, c.to)));
-    return match ? match.id : null;
-  }, [location.pathname, navGroups]);
-
-  const [openGroupId, setOpenGroupId] = useState<string | null>(() => activeGroupId);
-
-  useEffect(() => {
-    if (activeGroupId) {
-      setOpenGroupId(activeGroupId);
-    }
-  }, [activeGroupId]);
-
-  const toggleGroup = (id: string) => {
-    setOpenGroupId((prev) => (prev === id ? null : id));
-  };
-
-  const activeMobileGroup = navGroups.find((g) => g.id === (openGroupId || activeGroupId) && g.children);
-
-  return (
-    <div className="min-h-screen bg-white text-black flex flex-col md:flex-row">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:flex-col w-64 shrink-0 bg-white border-r-2 border-black sticky top-0 h-screen p-3.5 gap-4">
-        {/* Bank Identity Pill Card */}
-        <div className="px-3.5 py-3 rounded-2xl border-2 border-black bg-black text-white shadow-brutal-sm">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-white text-black border-2 border-white flex items-center justify-center font-mono font-bold text-sm shrink-0">
-              SB
-            </div>
-            <div className="min-w-0">
-              <div className="font-display text-sm font-bold uppercase tracking-wide leading-none truncate">
-                {BANK_NAME}
-              </div>
-              <div className="font-mono text-[10px] uppercase tracking-wider mt-1 opacity-85 truncate">
-                SentinelGraph · FIU-IND
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Collapsible Accordion Navigation */}
-        <nav className="flex-1 space-y-1.5 overflow-y-auto pr-0.5" aria-label="Primary navigation">
-          {navGroups.map((group) => {
-            const GroupIcon = group.icon;
-
-            // Direct link (Overview)
-            if (group.to && !group.children) {
-              return (
-                <NavLink
-                  key={group.id}
-                  to={group.to}
-                  end={group.to === '/'}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between px-4 py-2.5 rounded-full border-2 text-xs font-mono font-bold uppercase tracking-wide transition-all ${
-                      isActive
-                        ? 'bg-black text-white border-black shadow-brutal-sm'
-                        : 'bg-white text-black border-transparent hover:border-black hover:shadow-brutal-sm'
-                    }`
-                  }
-                >
-                  <span className="flex items-center gap-2.5">
-                    <GroupIcon className="h-4 w-4 shrink-0" />
-                    <span>{group.label}</span>
-                  </span>
-                </NavLink>
-              );
-            }
-
-            const isOpen = openGroupId === group.id;
-            const hasActiveChild = activeGroupId === group.id;
-            const groupBadge = (group.children || []).reduce(
-              (sum, c) => sum + (typeof c.count === 'number' && c.count > 0 ? c.count : 0),
-              0,
-            );
-
+        {/* Primary Navigation */}
+        <nav className="space-y-1.5" aria-label="Primary navigation">
+          {primaryNav.map((item) => {
+            const Icon = item.icon;
             return (
-              <div key={group.id} className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(group.id)}
-                  aria-expanded={isOpen}
-                  className={`w-full flex items-center justify-between px-4 py-2.5 rounded-full border-2 text-xs font-mono font-bold uppercase tracking-wide transition-all text-left ${
-                    hasActiveChild
-                      ? 'bg-white text-black border-black shadow-brutal-sm'
-                      : isOpen
-                        ? 'bg-white text-black border-black'
-                        : 'bg-white text-black border-transparent hover:border-black hover:shadow-brutal-sm'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <GroupIcon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{group.label}</span>
-                  </span>
-                  <span className="flex items-center gap-1.5 shrink-0">
-                    {!isOpen && groupBadge > 0 && (
-                      <span className="text-[10px] font-mono tabular-nums px-2 py-0.5 rounded-full bg-black text-white">
-                        {groupBadge}
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex items-center justify-between gap-2 px-4 py-2.5 rounded-full border-2 font-mono text-xs font-bold uppercase tracking-wide transition-all ${
+                    isActive
+                      ? 'bg-black text-white border-black shadow-brutal-sm'
+                      : 'bg-white text-black border-transparent hover:border-black hover:shadow-brutal-sm'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.count !== undefined && item.count !== null && item.count > 0 && (
+                      <span
+                        className={`font-mono text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full border ${
+                          isActive
+                            ? 'bg-white text-black border-white'
+                            : 'bg-black text-white border-black'
+                        }`}
+                      >
+                        {item.count}
                       </span>
                     )}
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
-                    />
-                  </span>
-                </button>
-
-                {isOpen && group.children && (
-                  <div className="ml-5 pl-3 border-l-2 border-dashed border-black space-y-1 py-0.5">
-                    {group.children.map((child) => {
-                      const ChildIcon = child.icon;
-                      return (
-                        <NavLink
-                          key={child.to}
-                          to={child.to}
-                          className={({ isActive }) =>
-                            `flex items-center justify-between px-3.5 py-2 rounded-full border-2 text-[11px] font-mono font-bold uppercase tracking-wide transition-all ${
-                              isActive
-                                ? 'bg-black text-white border-black shadow-brutal-sm'
-                                : 'bg-white text-black border-transparent hover:border-black'
-                            }`
-                          }
-                        >
-                          {({ isActive }) => (
-                            <>
-                              <span className="flex items-center gap-2 min-w-0">
-                                <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{child.label}</span>
-                              </span>
-                              {typeof child.count === 'number' && child.count > 0 && (
-                                <span
-                                  className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full border ${
-                                    isActive
-                                      ? 'bg-white text-black border-white'
-                                      : 'bg-black text-white border-black'
-                                  }`}
-                                >
-                                  {child.count}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </NavLink>
-                      );
-                    })}
-                  </div>
+                  </>
                 )}
-              </div>
+              </NavLink>
             );
           })}
         </nav>
-
-        {/* Signed-in Officer + Engine Status */}
-        <div className="space-y-3 pt-2 border-t-2 border-dashed border-black">
-          <div className="rounded-2xl border-2 border-black p-3 space-y-1 bg-white">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-display font-bold text-xs uppercase truncate">{session.analystName}</span>
-              <span className="font-mono text-[10px] font-bold bg-black text-white px-2 py-0.5 rounded-full shrink-0">
-                {session.employeeId}
-              </span>
-            </div>
-            <div className="font-mono text-[10px] uppercase">{session.role}</div>
-            <div className="font-mono text-[10px] truncate">{session.branch}</div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-1">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase">
-              <span
-                className={`h-2.5 w-2.5 rounded-full border-2 border-black ${
-                  !offline && health?.status === 'healthy' ? 'bg-black' : 'bg-white'
-                }`}
-              />
-              {statusText}
-            </span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] font-bold uppercase transition-colors"
-              title="Sign out of Susheva Bank demo session"
-            >
-              <LogOut className="h-3 w-3" />
-              Sign out
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Mobile Header + Grouped Pill Nav */}
-      <div className="md:hidden bg-white border-b-2 border-black sticky top-0 z-40">
-        <div className="px-3.5 py-2.5 bg-black text-white flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="h-7 w-7 rounded-full bg-white text-black flex items-center justify-center font-mono font-bold text-[11px] shrink-0">
-              SB
-            </div>
-            <span className="font-display text-xs font-bold uppercase tracking-wide truncate">
-              {BANK_NAME}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-mono text-[10px] border border-white rounded-full px-2 py-0.5">
-              {session.employeeId}
-            </span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="font-mono text-[10px] uppercase underline"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-        <nav className="flex gap-1.5 overflow-x-auto px-3 py-2 bg-white" aria-label="Mobile navigation">
-          {navGroups.map((group) =>
-            group.to && !group.children ? (
-              <NavLink
-                key={group.id}
-                to={group.to}
-                end={group.to === '/'}
-                className={({ isActive }) =>
-                  `whitespace-nowrap px-3.5 py-1.5 rounded-full border-2 border-black font-mono text-[11px] font-bold uppercase ${
-                    isActive ? 'bg-black text-white' : 'bg-white text-black'
-                  }`
-                }
-              >
-                {group.label}
-              </NavLink>
-            ) : (
-              <button
-                key={group.id}
-                type="button"
-                onClick={() => toggleGroup(group.id)}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full border-2 border-black font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1 ${
-                  openGroupId === group.id || activeGroupId === group.id
-                    ? 'bg-black text-white'
-                    : 'bg-white text-black'
-                }`}
-              >
-                {group.label}
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform ${openGroupId === group.id ? 'rotate-180' : ''}`}
-                />
-              </button>
-            ),
-          )}
-        </nav>
-        {activeMobileGroup?.children && (
-          <nav
-            className="flex gap-1.5 overflow-x-auto px-3 pb-2 pt-1 bg-white border-t border-dashed border-black"
-            aria-label={`${activeMobileGroup.label} pages`}
-          >
-            {activeMobileGroup.children.map((child) => (
-              <NavLink
-                key={child.to}
-                to={child.to}
-                className={({ isActive }) =>
-                  `whitespace-nowrap px-3 py-1 rounded-full border-2 border-black font-mono text-[10px] font-bold uppercase ${
-                    isActive ? 'bg-black text-white' : 'bg-white text-black'
-                  }`
-                }
-              >
-                {child.label}
-                {typeof child.count === 'number' && child.count > 0 ? ` (${child.count})` : ''}
-              </NavLink>
-            ))}
-          </nav>
-        )}
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 bw-grid-bg">
-        {offline && (
-          <div className="mx-4 md:mx-8 mt-4 px-5 py-2.5 rounded-full bg-black text-white border-2 border-black text-xs font-mono">
-            <strong>[OFFLINE SNAPSHOT]</strong> Backend unreachable — viewing read-only recorded run{health?.timestamp ? ` from ${new Date(health.timestamp).toLocaleString()}` : ''}. Write actions are disabled.
-          </div>
-        )}
-        {(waking || (!health && !offline)) && (
-          <div className="mx-4 md:mx-8 mt-4 px-5 py-2.5 rounded-full bg-white text-black border-2 border-black text-xs font-mono flex items-center gap-2 shadow-brutal-sm">
-            <span className="h-3 w-3 rounded-full border-2 border-black border-t-transparent animate-spin shrink-0" />
-            <span>CONNECTING TO SUSHEVA BANK AML BACKEND…</span>
-          </div>
-        )}
+      {/* Bottom section: Demo controls + Analyst identity + Status */}
+      <div className="space-y-3 pt-3 border-t-2 border-dashed border-black">
+        <NavLink
+          to="/admin"
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-4 py-2.5 rounded-full border-2 font-mono text-xs font-bold uppercase tracking-wide transition-all ${
+              isActive
+                ? 'bg-black text-white border-black shadow-brutal-sm'
+                : 'bg-white text-black border-black hover:bg-black hover:text-white'
+            }`
+          }
+        >
+          <SlidersHorizontal className="h-4 w-4 shrink-0" />
+          <span>Demo controls</span>
+        </NavLink>
 
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-7 max-w-6xl w-full mx-auto">
-          <Outlet />
+        <div className="p-3 rounded-2xl border-2 border-black bg-white space-y-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="font-display text-xs font-bold uppercase truncate">{session.analystName}</span>
+            <span className="font-mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-black text-white shrink-0">
+              {session.employeeId}
+            </span>
+          </div>
+          <div className="font-mono text-[10px] uppercase opacity-80 truncate">{session.role}</div>
+          <div className="font-mono text-[10px] opacity-75 truncate">{session.branch}</div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase truncate">
+            <span
+              className={`h-2.5 w-2.5 rounded-full border border-black shrink-0 ${
+                isHealthy ? 'bg-black' : 'bg-white'
+              }`}
+            />
+            <span className="truncate">{statusText}</span>
+          </span>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] font-bold uppercase transition-colors shrink-0"
+          >
+            <LogOut className="h-3 w-3" />
+            Sign out
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-white text-black flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r-2 border-black z-40">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Header */}
+      <div className="lg:hidden fixed top-0 inset-x-0 h-14 bg-white border-b-2 border-black z-40 px-4 flex items-center justify-between">
+        <Link to="/" className="font-display text-sm font-bold uppercase tracking-wide">
+          {BANK_NAME} · AI Desk
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="h-9 w-9 rounded-full border-2 border-black flex items-center justify-center"
+          aria-label="Toggle navigation menu"
+        >
+          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="w-72 max-w-[85vw] bg-white border-r-2 border-black h-full overflow-y-auto">
+            {renderSidebarContent()}
+          </div>
+          <div className="flex-1 bg-black/50" onClick={() => setMobileOpen(false)} />
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {waking && (
+          <div className="bg-black text-white px-4 py-2 font-mono text-xs text-center">
+            Waking up the SentinelGraph backend…
+          </div>
+        )}
+        {offline && (
+          <div className="bg-black text-white px-4 py-2 font-mono text-xs text-center">
+            [OFFLINE SNAPSHOT] Backend unreachable — showing read-only snapshot. Write actions are disabled.
+          </div>
+        )}
+        <main className="flex-1 pt-16 lg:pt-0">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
