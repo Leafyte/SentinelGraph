@@ -10,8 +10,10 @@ import {
 import { Feather } from '@expo/vector-icons';
 import {
   getDefaultApiBaseUrl,
+  getExpoHostIp,
   loadApiBaseUrl,
   mobileApi,
+  resetApiBaseUrl,
   saveApiBaseUrl,
 } from '../api/client';
 import { U21Badge, U21Button, U21Card, U21SectionHeader } from '../components/Unit21UI';
@@ -79,6 +81,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
+  const detectedLanIp = getExpoHostIp();
+
+  const handleResetAuto = async () => {
+    setTesting(true);
+    setStatusError(null);
+    setSavedNotice(null);
+    try {
+      const autoUrl = await resetApiBaseUrl();
+      setUrlInput(autoUrl);
+      const res = await mobileApi.getHealth();
+      setHealth(res);
+      setSavedNotice(`Auto-connected to ${autoUrl} (${res.service} v${res.version}).`);
+      onApiUrlUpdated();
+    } catch (err) {
+      setHealth(null);
+      setStatusError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTesting(false);
+    }
+  };
+
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <U21SectionHeader
@@ -91,9 +114,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <U21Card topAccent={Colors.accent500} style={styles.card}>
         <Text style={styles.cardTitle}>SentinelGraph Backend API URL</Text>
         <Text style={styles.cardDesc}>
-          Use <Text style={styles.code}>http://localhost:8000/api</Text> on iOS Simulator / Web,{' '}
-          <Text style={styles.code}>http://10.0.2.2:8000/api</Text> on Android Emulator, or your computer&apos;s LAN IP (e.g.{' '}
-          <Text style={styles.code}>http://192.168.1.5:8000/api</Text>) on a physical phone via Expo Go.
+          {detectedLanIp ? (
+            <>
+              Auto-detected your Mac LAN IP via Expo Go:{' '}
+              <Text style={styles.code}>http://{detectedLanIp}:8000/api</Text>. Make sure uvicorn is started with{' '}
+              <Text style={styles.code}>--host 0.0.0.0 --port 8000</Text>.
+            </>
+          ) : (
+            <>
+              Use <Text style={styles.code}>http://localhost:8000/api</Text> on iOS Simulator / Web,{' '}
+              <Text style={styles.code}>http://10.0.2.2:8000/api</Text> on Android Emulator, or your Mac&apos;s LAN IP
+              with uvicorn bound to <Text style={styles.code}>--host 0.0.0.0</Text>.
+            </>
+          )}
         </Text>
 
         <TextInput
@@ -101,19 +134,33 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           onChangeText={setUrlInput}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="http://localhost:8000/api"
+          placeholder="http://10.141.144.46:8000/api"
           placeholderTextColor={Colors.textSubtle}
           style={styles.input}
         />
 
-        <U21Button
-          label={testing ? 'Testing Connection…' : 'Save & Test Connection'}
-          icon="activity"
-          variant="accent"
-          loading={testing}
-          onPress={handleSaveAndTest}
-          fullWidth
-        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 2 }}>
+            <U21Button
+              label={testing ? 'Testing…' : 'Save & Test'}
+              icon="activity"
+              variant="accent"
+              loading={testing}
+              onPress={handleSaveAndTest}
+              fullWidth
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <U21Button
+              label="Auto LAN"
+              icon="wifi"
+              variant="outline"
+              disabled={testing}
+              onPress={handleResetAuto}
+              fullWidth
+            />
+          </View>
+        </View>
 
         {savedNotice && (
           <View style={styles.okBox}>
@@ -148,7 +195,28 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <View style={styles.profileList}>
           {DEMO_CUSTOMER_PROFILES.map((p) => {
             const active = p.accountId === profile.accountId && p.name === profile.name;
-            return (
+            const detectedLanIp = getExpoHostIp();
+
+  const handleResetAuto = async () => {
+    setTesting(true);
+    setStatusError(null);
+    setSavedNotice(null);
+    try {
+      const autoUrl = await resetApiBaseUrl();
+      setUrlInput(autoUrl);
+      const res = await mobileApi.getHealth();
+      setHealth(res);
+      setSavedNotice(`Auto-connected to ${autoUrl} (${res.service} v${res.version}).`);
+      onApiUrlUpdated();
+    } catch (err) {
+      setHealth(null);
+      setStatusError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
               <Pressable
                 key={p.accountId}
                 onPress={() => onChangeProfile(p)}

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import {
   AttachedProof,
@@ -10,7 +11,35 @@ import {
 
 const STORAGE_URL_KEY = 'sentinelgraph_mobile_api_url';
 
+/**
+ * Extract the dev machine's LAN host IP directly from Expo Go / Metro (`hostUri`),
+ * e.g. "10.141.144.46:8081" -> "10.141.144.46".
+ * This lets physical iOS and Android phones auto-connect without typing an IP.
+ */
+export function getExpoHostIp(): string | null {
+  const candidates = [
+    Constants.expoConfig?.hostUri,
+    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost,
+    (Constants as any).manifest?.debuggerHost,
+  ];
+  for (const raw of candidates) {
+    if (typeof raw === 'string' && raw.trim()) {
+      const host = raw.split(':')[0]?.trim();
+      if (host && host !== 'localhost' && host !== '127.0.0.1') {
+        return host;
+      }
+    }
+  }
+  return null;
+}
+
 export function getDefaultApiBaseUrl(): string {
+  if (Platform.OS !== 'web') {
+    const expoHost = getExpoHostIp();
+    if (expoHost) {
+      return `http://${expoHost}:8000/api`;
+    }
+  }
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8000/api';
   }
@@ -24,13 +53,32 @@ export async function loadApiBaseUrl(): Promise<string> {
   try {
     const saved = await AsyncStorage.getItem(STORAGE_URL_KEY);
     if (saved && saved.trim()) {
-      cachedBaseUrl = saved.trim().replace(/\/+$/, '');
-      return cachedBaseUrl;
+      const trimmed = saved.trim().replace(/\/+$/, '');
+      // If a real LAN host is now available via Expo Go, upgrade stale localhost/10.0.2.2 defaults automatically
+      const expoHost = Platform.OS !== 'web' ? getExpoHostIp() : null;
+      const isLoopbackSaved =
+        trimmed.includes('://localhost:') ||
+        trimmed.includes('://127.0.0.1:') ||
+        trimmed.includes('://10.0.2.2:');
+      if (!(expoHost && isLoopbackSaved)) {
+        cachedBaseUrl = trimmed;
+        return cachedBaseUrl;
+      }
     }
   } catch {
     // ignore storage read errors
   }
   cachedBaseUrl = getDefaultApiBaseUrl();
+  return cachedBaseUrl;
+}
+
+export async function resetApiBaseUrl(): Promise<string> {
+  cachedBaseUrl = getDefaultApiBaseUrl();
+  try {
+    await AsyncStorage.removeItem(STORAGE_URL_KEY);
+  } catch {
+    // ignore
+  }
   return cachedBaseUrl;
 }
 

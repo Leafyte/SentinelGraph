@@ -66,7 +66,7 @@ export const Dashboard: React.FC = () => {
   const strCases = cases.filter((c) => c.filing_decision === 'FILE_STR').length;
 
   const typeData = stats
-    ? Object.entries(stats.alert_type_breakdown)
+    ? Object.entries(stats.alert_type_breakdown || {})
         .map(([code, count]) => ({ name: alertTypeLabel(code), count }))
         .sort((a, b) => b.count - a.count)
     : [];
@@ -199,15 +199,16 @@ export const Dashboard: React.FC = () => {
         <section className="lg:col-span-6 brutal-card p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-[#ebebeb] pb-2.5">
             <h2 className="font-display text-sm font-bold uppercase text-[#070707]">AI Investigation Funnel</h2>
-            {evaluation?.metrics_json && (
-              <button
-                type="button"
-                onClick={() => navigate('/evaluation')}
-                className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] hover:bg-[#009bbe] hover:text-white transition-colors"
-              >
-                F1 {(evaluation.metrics_json.filing.f1 * 100).toFixed(0)}% · CAUGHT {(evaluation.metrics_json.fact_check.corruption_catch_rate * 100).toFixed(0)}% →
-              </button>
-            )}
+            {evaluation?.metrics_json?.filing?.f1 !== undefined &&
+              evaluation?.metrics_json?.fact_check?.corruption_catch_rate !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/evaluation')}
+                  className="font-mono text-[10px] font-bold uppercase px-2.5 py-0.5 rounded bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] hover:bg-[#009bbe] hover:text-white transition-colors"
+                >
+                  F1 {(evaluation.metrics_json.filing.f1 * 100).toFixed(0)}% · CAUGHT {(evaluation.metrics_json.fact_check.corruption_catch_rate * 100).toFixed(0)}% →
+                </button>
+              )}
           </div>
 
           <div className="space-y-3 py-1">
