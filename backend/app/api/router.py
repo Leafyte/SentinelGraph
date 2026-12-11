@@ -13,6 +13,7 @@ from app.api.evidence import router as evidence_router
 from app.api.workspace import router as workspace_router
 from app.api.detect import router as detect_router
 from app.api.verify import router as verify_router
+from app.api.complaints import router as complaints_router
 
 api_router = APIRouter()
 
@@ -30,3 +31,4 @@ api_router.include_router(evidence_router)
 api_router.include_router(workspace_router)
 api_router.include_router(detect_router)
 api_router.include_router(verify_router)
+api_router.include_router(complaints_router)
