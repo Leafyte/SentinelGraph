@@ -34,7 +34,7 @@ export const SarReportViewer: React.FC<SarReportViewerProps> = ({ reportText, sa
 
   if (!reportText) {
     return (
-      <div className="p-8 text-center font-mono text-xs border-2 border-dashed border-black rounded-3xl bg-white">
+      <div className="p-8 text-center font-mono text-xs text-[#898989] border border-dashed border-[#c7c7c7] rounded-2xl bg-white">
         NO REPORT GENERATED FOR THIS CASE.
       </div>
     );
@@ -53,48 +53,50 @@ export const SarReportViewer: React.FC<SarReportViewerProps> = ({ reportText, sa
       {decision && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div
-            className={`p-5 rounded-3xl border-2 border-black shadow-brutal-sm ${
-              isStr ? 'bg-black text-white' : 'bg-white text-black'
+            className={`p-5 rounded-2xl border shadow-sm ${
+              isStr ? 'u21-dark-surface border-[#333333] border-t-4 border-t-[#e74a44]' : 'bg-white border-[#dedede] border-t-4 border-t-[#15be74]'
             }`}
           >
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Filing decision</div>
-            <div className="mt-1 font-display text-base font-bold uppercase">
+            <div className={`font-mono text-[10px] font-bold uppercase tracking-wider ${isStr ? 'text-[#ff6158]' : 'text-[#696969]'}`}>
+              Filing decision
+            </div>
+            <div className={`mt-1 font-display text-base font-bold uppercase ${isStr ? 'text-white' : 'text-[#070707]'}`}>
               {isStr ? 'File STR with FIU-IND' : 'Do not file — memo'}
             </div>
             {decision.tier && (
-              <div className="text-xs font-mono mt-1 uppercase">
+              <div className={`text-xs font-mono mt-1 uppercase ${isStr ? 'text-[#46daff]' : 'text-[#009bbe]'}`}>
                 {TIER_LABEL[decision.tier] ?? decision.tier}
               </div>
             )}
           </div>
 
           <div
-            className={`p-5 rounded-3xl border-2 border-black shadow-brutal-sm ${
-              blocked ? 'bg-black text-white' : 'bg-white text-black'
+            className={`p-5 rounded-2xl border shadow-sm bg-white ${
+              blocked ? 'border-[#ffccc4] border-t-4 border-t-[#e74a44]' : 'border-[#dedede] border-t-4 border-t-[#15be74]'
             }`}
           >
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider">Ledger fact check</div>
-            <div className="mt-1 text-base font-bold font-mono tabular-nums">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">Ledger fact check</div>
+            <div className={`mt-1 text-base font-bold font-mono tabular-nums ${blocked ? 'text-[#ba2c2a]' : 'text-[#0d7a4a]'}`}>
               {blocked ? '[!] ' : '[✓] '}
               {verification?.verified_claims}/{verification?.total_claims} VERIFIED
             </div>
-            <div className="text-xs mt-1">
-              {blocked ? 'Sign-off blocked until unverified claims are fixed' : 'Ready for Principal Officer sign-off'}
+            <div className="text-xs mt-1 text-[#696969]">
+              {blocked ? 'Sign-off blocked until fixed' : 'Ready for Principal Officer sign-off'}
             </div>
           </div>
 
-          <div className="p-5 rounded-3xl border-2 border-black shadow-brutal-sm bg-white text-black">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider">5W1H completeness</div>
-            <div className="mt-1 text-base font-bold font-mono tabular-nums">
+          <div className="p-5 rounded-2xl border border-[#dedede] border-t-4 border-t-[#009bbe] shadow-sm bg-white">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#696969]">5W1H completeness</div>
+            <div className="mt-1 text-base font-bold font-mono tabular-nums text-[#070707]">
               {Math.round((completeness?.score ?? 0) * 100)}%
             </div>
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            <div className="flex flex-wrap gap-1 mt-2">
               {completeness &&
                 Object.entries(completeness.checks as Record<string, boolean>).map(([k, ok]) => (
                   <span
                     key={k}
-                    className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border border-black ${
-                      ok ? 'bg-white text-black' : 'bg-black text-white'
+                    className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-[4px] ${
+                      ok ? 'bg-[#15be74]/15 text-[#0d7a4a]' : 'bg-[#ffece8] text-[#ba2c2a]'
                     }`}
                   >
                     {ok ? '✓' : '✕'} {k}
@@ -105,43 +107,34 @@ export const SarReportViewer: React.FC<SarReportViewerProps> = ({ reportText, sa
         </div>
       )}
 
-      {/* PMLA governance pill notice */}
-      <div className="px-5 py-3 rounded-full border-2 border-dashed border-black bg-white font-mono text-xs">
-        <strong>[PMLA GOVERNANCE]</strong> Under PMLA, the Susheva Bank Principal Officer decides whether to file and
-        authorises final STR submission to FIU-IND.
-        {blocked && ' Sign-off is blocked while unverified claims exist.'}
-      </div>
-
       {/* Evidence-linked claims */}
       {claims.length > 0 && (
         <section className="brutal-card overflow-hidden">
-          <div className="px-5 py-3.5 border-b-2 border-black bg-black text-white">
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider">Evidence-linked claims</h4>
-            <p className="font-mono text-[11px] mt-0.5 opacity-90">
-              Every figure below is recomputed deterministically from its cited database records.
-            </p>
+          <div className="px-5 py-3.5 u21-dark-surface text-white flex items-center justify-between">
+            <h4 className="font-mono text-xs font-bold uppercase tracking-wider">Evidence-linked claims ({claims.length})</h4>
+            <span className="font-mono text-[10px] text-[#46daff]">DETERMINISTIC SQL PROOF</span>
           </div>
-          <ul className="divide-y-2 divide-black">
+          <ul className="divide-y divide-[#ebebeb]">
             {claims.map((c) => {
               const ok = c.status === 'VERIFIED';
               return (
-                <li key={c.claim_id} className={`px-5 py-3.5 text-xs ${ok ? 'bg-white text-black' : 'bg-black text-white'}`}>
+                <li key={c.claim_id} className={`px-5 py-3 text-xs ${ok ? 'bg-white' : 'bg-[#ffece8]'}`}>
                   <div className="flex items-start gap-3">
                     <span
-                      className={`h-6 w-6 rounded-full font-mono text-[11px] font-bold border-2 flex items-center justify-center shrink-0 ${
-                        ok ? 'border-black bg-white text-black' : 'border-white bg-white text-black'
+                      className={`h-5 w-5 rounded-full font-mono text-[10px] font-bold flex items-center justify-center shrink-0 text-white ${
+                        ok ? 'bg-[#15be74]' : 'bg-[#e74a44]'
                       }`}
                     >
                       {ok ? '✓' : '✕'}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium">{c.text}</div>
-                      <div className="text-[11px] font-mono mt-0.5 opacity-80">
+                      <div className="text-sm font-medium text-[#070707]">{c.text}</div>
+                      <div className="text-[10px] font-mono mt-0.5 text-[#898989]">
                         {c.category?.toUpperCase()} · {c.evidence_ids?.length ?? 0} LINKED RECORD(S) · {c.claim_id}
                       </div>
                       {!ok &&
                         (c.verification_notes ?? []).map((n: string, i: number) => (
-                          <div key={i} className="text-xs font-mono font-bold mt-1 underline">
+                          <div key={i} className="text-xs font-mono font-bold mt-1 text-[#ba2c2a]">
                             [!] {n}
                           </div>
                         ))}
@@ -156,39 +149,38 @@ export const SarReportViewer: React.FC<SarReportViewerProps> = ({ reportText, sa
 
       {/* Markdown Document Viewer */}
       <section className="brutal-card overflow-hidden">
-        <div className="px-5 py-3.5 border-b-2 border-black bg-white flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-mono text-xs font-bold uppercase tracking-wider">
-            {isStr ? 'FIU-IND STR Draft (Markdown)' : 'Alert Closure Memo (Markdown)'}
+        <div className="px-5 py-3 border-b border-[#ebebeb] bg-[#f5f5f5] flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#070707]">
+            {isStr ? 'FIU-IND STR Draft Document' : 'Closure Memo Document'}
           </h4>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowRaw(!showRaw)}
-              className="px-3.5 py-1.5 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white"
+              onClick={() => setShowRaw((v) => !v)}
+              className="px-3 py-1 rounded-[5px] border border-[#dedede] bg-white hover:border-[#009bbe] font-mono text-[10px] font-bold uppercase text-[#333333]"
             >
-              {showRaw ? 'Collapse' : 'Expand'}
+              {showRaw ? 'Hide Draft' : 'Show Draft'}
             </button>
             <button
               type="button"
               onClick={handleCopy}
-              className="px-3.5 py-1.5 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-[5px] border border-[#dedede] bg-white hover:border-[#009bbe] font-mono text-[10px] font-bold uppercase text-[#333333]"
             >
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? <Check className="h-3 w-3 text-[#15be74]" /> : <Copy className="h-3 w-3" />}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
               type="button"
               onClick={handleDownload}
-              className="px-4 py-1.5 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-[5px] bg-[#009bbe] hover:bg-[#007795] text-white font-mono text-[10px] font-bold uppercase"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3 w-3" />
               Download .md
             </button>
           </div>
         </div>
-
-        {(showRaw || !decision) && (
-          <pre className="p-5 bg-white text-black font-mono text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap">
+        {showRaw && (
+          <pre className="p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#333333] bg-white overflow-x-auto max-h-[520px] overflow-y-auto">
             {reportText}
           </pre>
         )}

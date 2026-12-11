@@ -90,47 +90,47 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
   return (
     <div className="space-y-5">
       {!embedded && (
-        <div className="pb-4 border-b-2 border-dashed border-black">
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-            MODULE L · IMMUTABLE EVIDENCE VAULT
+        <div className="pb-4 border-b border-[#dedede]">
+          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-[5px] bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] mb-1.5">
+            IMMUTABLE EVIDENCE VAULT
           </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">Evidence Management</h1>
-          <p className="font-mono text-xs mt-1">
-            CRYPTOGRAPHIC SHA-256 HASHING · AI DOCUMENT EXTRACTION · ACCESS AUDIT LOGS
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">Evidence Management</h1>
+          <p className="font-mono text-xs text-[#696969] mt-0.5">
+            Cryptographic SHA-256 hashing · AI document extraction · Access audit logs
           </p>
         </div>
       )}
 
       {notice && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-white shadow-brutal-sm font-mono text-xs">
+        <div className="px-4 py-3 rounded-xl border border-[#15be74]/40 bg-[#15be74]/10 text-[#0d7a4a] font-mono text-xs">
           <strong>[STORED]</strong> {notice}
         </div>
       )}
       {error && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs">
+        <div className="px-4 py-3 rounded-xl border border-[#ffccc4] bg-[#ffece8] text-[#920d13] font-mono text-xs">
           <strong>[ERROR]</strong> {error}
         </div>
       )}
 
       {/* Upload Form */}
-      <form onSubmit={handleUpload} className="brutal-card p-6 space-y-4">
-        <h2 className="font-display text-sm font-bold uppercase">Attach New Supporting Evidence</h2>
+      <form onSubmit={handleUpload} className="brutal-card p-5 space-y-4">
+        <h2 className="font-display text-sm font-bold uppercase text-[#070707]">Attach New Supporting Evidence</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">File *</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">File *</label>
             <input
               type="file"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
-              className="w-full px-3.5 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+              className="w-full px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] file:mr-2 file:py-1 file:px-2.5 file:rounded-[5px] file:border-0 file:bg-[#f5f5f5] file:font-mono file:text-[10px] file:font-bold file:text-[#070707]"
               required
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Link to Case</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">Link to Case</label>
             <select
               value={caseId}
               onChange={(e) => setCaseId(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-full border-2 border-black bg-white font-mono text-xs font-bold"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold text-[#070707]"
             >
               <option value="">Unassigned / General</option>
               {cases.map((c) => (
@@ -141,13 +141,15 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Tags (comma-separated)</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">
+              Tags (comma-separated)
+            </label>
             <input
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="statement, kyc, ncrp"
-              className="w-full px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:border-[#009bbe] focus:outline-none"
             />
           </div>
         </div>
@@ -158,28 +160,28 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
             placeholder="Linked Account ID (optional)"
-            className="px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+            className="px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:border-[#009bbe] focus:outline-none"
           />
           <input
             type="text"
             value={txnId}
             onChange={(e) => setTxnId(e.target.value)}
             placeholder="Linked Txn ID (optional)"
-            className="px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+            className="px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:border-[#009bbe] focus:outline-none"
           />
           <input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Evidence description / investigator note"
-            className="px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+            className="px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:border-[#009bbe] focus:outline-none"
           />
         </div>
 
         <button
           type="submit"
           disabled={!file || busy}
-          className="px-5 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40 inline-flex items-center gap-1.5"
+          className="px-4 py-2 bg-[#009bbe] text-white rounded-[6px] font-mono text-xs font-bold uppercase hover:bg-[#007795] transition-colors disabled:opacity-40 inline-flex items-center gap-1.5"
         >
           <Upload className="h-3.5 w-3.5" />
           {busy ? 'Hashing & Storing…' : 'Upload to Vault'}
@@ -188,18 +190,18 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
 
       {/* Vault List */}
       <div className="brutal-card overflow-hidden">
-        <div className="px-5 py-3.5 bg-black text-white font-mono text-xs font-bold uppercase">
+        <div className="px-5 py-3.5 u21-dark-surface text-white font-mono text-xs font-bold uppercase">
           Stored Evidence Items ({items.length})
         </div>
         {items.length === 0 ? (
-          <div className="p-10 text-center font-mono text-xs">
+          <div className="p-10 text-center font-mono text-xs text-[#898989]">
             NO DIGITAL EVIDENCE UPLOADED YET. ATTACH STATEMENTS, SCREENSHOTS, OR COMPLAINT COPIES ABOVE.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b-2 border-black font-mono uppercase text-[11px]">
+                <tr className="border-b border-[#dedede] bg-[#f5f5f5] font-mono uppercase text-[11px] text-[#696969]">
                   <th className="py-3 px-4 font-bold">Evidence ID / File</th>
                   <th className="py-3 px-4 font-bold">Links</th>
                   <th className="py-3 px-4 font-bold">SHA-256 Hash</th>
@@ -207,24 +209,24 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
                   <th className="py-3 px-4 text-right font-bold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-black">
+              <tbody className="divide-y divide-[#ebebeb]">
                 {items.map((ev) => (
-                  <tr key={ev.evidence_id} className="bg-white">
+                  <tr key={ev.evidence_id} className="bg-white hover:bg-[#f5f5f5]/50 transition-colors">
                     <td className="py-3 px-4">
-                      <div className="font-bold">{ev.filename}</div>
-                      <div className="font-mono text-[10px]">
+                      <div className="font-bold text-[#070707]">{ev.filename}</div>
+                      <div className="font-mono text-[10px] text-[#898989]">
                         {ev.evidence_id} · {(ev.file_size_bytes / 1024).toFixed(1)} KB
                       </div>
-                      {ev.description && <div className="text-[11px] mt-0.5">{ev.description}</div>}
+                      {ev.description && <div className="text-[11px] text-[#4d4d4d] mt-0.5">{ev.description}</div>}
                       {ev.extracted_document && (
-                        <div className="mt-2 p-2.5 rounded-xl border border-dashed border-black bg-white space-y-1">
+                        <div className="mt-2 p-2.5 rounded-xl border border-[#fde68a] bg-[#fff4ce]/60 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-black text-white">
+                            <span className="font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded-[5px] bg-[#fff4ce] text-[#854d0e] border border-[#f59e0b]/40">
                               FROM CUSTOMER DOCUMENT · NOT VERIFIED FROM LEDGER
                             </span>
                             <AiSourceBadge mode={ev.extracted_document.mode} />
                           </div>
-                          <div className="font-mono text-[10px] space-y-0.5">
+                          <div className="font-mono text-[10px] text-[#070707] space-y-0.5">
                             {ev.extracted_document.extracted_fields?.business_name && (
                               <div>
                                 <strong>Business:</strong> {ev.extracted_document.extracted_fields.business_name}
@@ -247,7 +249,7 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
                               </div>
                             )}
                             {ev.extracted_document.extracted_fields?.summary && (
-                              <div className="opacity-85">
+                              <div className="text-[#4d4d4d]">
                                 {ev.extracted_document.extracted_fields.summary}
                               </div>
                             )}
@@ -255,30 +257,33 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] space-y-0.5">
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#4d4d4d] space-y-0.5">
                       {ev.case_id && <div>CASE: {ev.case_id}</div>}
                       {ev.account_id && <div>ACC: {ev.account_id}</div>}
                       {ev.txn_id && <div>TXN: {ev.txn_id}</div>}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] max-w-[160px] truncate" title={ev.sha256_hash}>
+                    <td
+                      className="py-3 px-4 font-mono text-[11px] text-[#696969] max-w-[160px] truncate"
+                      title={ev.sha256_hash}
+                    >
                       {ev.sha256_hash}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px]">
-                      <div>{ev.uploaded_by}</div>
-                      <div>{formatDateTime(ev.created_at)}</div>
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#4d4d4d]">
+                      <div className="font-bold text-[#070707]">{ev.uploaded_by}</div>
+                      <div className="text-[#898989]">{formatDateTime(ev.created_at)}</div>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                       <button
                         type="button"
                         onClick={() => inspectHistory(ev.evidence_id)}
-                        className="px-3 py-1 rounded-full border-2 border-black font-mono text-[10px] font-bold uppercase hover:bg-black hover:text-white inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-[5px] border border-[#dedede] bg-white text-[#4d4d4d] font-mono text-[10px] font-bold uppercase hover:border-[#009bbe] hover:text-[#007795] transition-colors inline-flex items-center gap-1"
                       >
                         <History className="h-3 w-3" /> Log
                       </button>
                       <button
                         type="button"
                         onClick={() => apiClient.downloadEvidence(ev.evidence_id, ev.filename)}
-                        className="px-3 py-1 rounded-full border-2 border-black bg-black text-white font-mono text-[10px] font-bold uppercase hover:bg-white hover:text-black inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-[5px] bg-[#070707] text-white font-mono text-[10px] font-bold uppercase hover:bg-[#1b1b1b] transition-colors inline-flex items-center gap-1"
                       >
                         <Download className="h-3 w-3" /> Download
                       </button>
@@ -293,32 +298,32 @@ export const EvidenceVaultPage: React.FC<EvidenceVaultPageProps> = ({
 
       {historyModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
           onClick={(e) => e.target === e.currentTarget && setHistoryModal(null)}
         >
-          <div className="bg-white border-[3px] border-black rounded-3xl max-w-lg w-full shadow-brutal-lg overflow-hidden">
-            <div className="px-5 py-3.5 bg-black text-white flex items-center justify-between">
+          <div className="bg-white border border-[#dedede] rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+            <div className="px-5 py-3.5 u21-dark-surface text-white flex items-center justify-between">
               <span className="font-mono text-xs font-bold uppercase">
                 Access History · {historyModal.evidence.evidence_id}
               </span>
               <button
                 type="button"
                 onClick={() => setHistoryModal(null)}
-                className="px-2.5 py-0.5 rounded-full border border-white font-mono text-xs"
+                className="px-2.5 py-0.5 rounded-[5px] border border-white/25 font-mono text-xs hover:bg-white/10"
               >
                 Close
               </button>
             </div>
-            <ul className="p-5 divide-y divide-black font-mono text-xs max-h-80 overflow-y-auto">
+            <ul className="p-5 divide-y divide-[#ebebeb] font-mono text-xs max-h-80 overflow-y-auto">
               {(historyModal.access_history || []).map((h: any) => (
                 <li key={h.id} className="py-2.5 space-y-0.5">
-                  <div className="flex justify-between font-bold">
+                  <div className="flex justify-between font-bold text-[#070707]">
                     <span>
                       {h.action} · {h.actor}
                     </span>
-                    <span>{formatDateTime(h.timestamp)}</span>
+                    <span className="text-[#898989] font-normal">{formatDateTime(h.timestamp)}</span>
                   </div>
-                  <div className="text-[11px]">{h.notes}</div>
+                  <div className="text-[11px] text-[#696969]">{h.notes}</div>
                 </li>
               ))}
             </ul>

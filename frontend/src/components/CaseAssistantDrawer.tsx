@@ -73,7 +73,7 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
   return (
     <aside
       aria-label="Case AI Assistant"
-      className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white border-l-[3px] border-black shadow-brutal-lg flex flex-col"
+      className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white border-l border-[#dedede] shadow-2xl flex flex-col"
     >
       {/* Header */}
       <div className="px-5 py-4 u21-dark-surface text-white flex items-center justify-between gap-2 shrink-0 border-b border-[#333333]">
@@ -120,15 +120,15 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
       {/* Conversation Feed */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {error && (
-          <div className="p-3 rounded-2xl border-2 border-black bg-black text-white font-mono text-xs">
+          <div className="p-3 rounded-xl border border-[#ffccc4] bg-[#ffece8] text-[#920d13] font-mono text-xs">
             [ERROR] {error}
           </div>
         )}
 
         {messages.length === 0 && !busy && (
-          <div className="p-5 rounded-2xl border-2 border-dashed border-black font-mono text-xs text-center space-y-1.5">
+          <div className="p-5 rounded-xl border border-[#b1f8ff] bg-[#f0fbfe] text-[#005870] font-mono text-xs text-center space-y-1.5">
             <p className="font-bold uppercase">Grounded tool-calling copilot</p>
-            <p>
+            <p className="text-[#4d4d4d]">
               Ask a question about this case. Every answer executes real ledger/graph tools and cites exact
               transaction IDs. If no tool returns verified evidence, the assistant says it does not know.
             </p>
@@ -142,21 +142,21 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
             </div>
             <div className="mr-4 p-4 rounded-xl border border-[#dedede] bg-white shadow-sm space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase">Assistant reply</span>
+                <span className="font-mono text-[10px] font-bold uppercase text-[#696969]">Assistant reply</span>
                 <AiSourceBadge mode={m.mode} />
               </div>
-              <p className="text-xs leading-relaxed whitespace-pre-wrap">{m.answer}</p>
+              <p className="text-xs text-[#070707] leading-relaxed whitespace-pre-wrap">{m.answer}</p>
 
               {(m.tools_executed || []).length > 0 && (
-                <div className="pt-2 border-t border-dashed border-black space-y-1">
-                  <div className="font-mono text-[10px] font-bold uppercase flex items-center gap-1">
-                    <Wrench className="h-3 w-3" /> Tools executed ({m.tools_executed.length})
+                <div className="pt-2 border-t border-[#ebebeb] space-y-1">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#696969] flex items-center gap-1">
+                    <Wrench className="h-3 w-3 text-[#009bbe]" /> Tools executed ({m.tools_executed.length})
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {m.tools_executed.map((t: any, i: number) => (
                       <span
                         key={i}
-                        className="font-mono text-[10px] px-2 py-0.5 rounded-full border border-black"
+                        className="font-mono text-[10px] px-2 py-0.5 rounded-[5px] bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff]"
                       >
                         {typeof t === 'string' ? t : t.tool || t.name || 'tool'}
                       </span>
@@ -166,15 +166,15 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
               )}
 
               {(m.supporting_txn_ids || []).length > 0 && (
-                <div className="pt-2 border-t border-dashed border-black space-y-1">
-                  <div className="font-mono text-[10px] font-bold uppercase">
+                <div className="pt-2 border-t border-[#ebebeb] space-y-1">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#696969]">
                     Cited transactions ({m.supporting_txn_ids.length})
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {m.supporting_txn_ids.slice(0, 12).map((tx: string) => (
                       <span
                         key={tx}
-                        className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-black text-white"
+                        className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-[5px] bg-[#070707] text-white"
                       >
                         {tx}
                       </span>
@@ -184,9 +184,9 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
               )}
 
               {(m.uncertainty_notes || []).length > 0 && (
-                <div className="pt-2 border-t border-dashed border-black space-y-1">
-                  <div className="font-mono text-[10px] font-bold uppercase">Uncertainty notes</div>
-                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] font-mono">
+                <div className="pt-2 border-t border-[#ebebeb] space-y-1">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#854d0e]">Uncertainty notes</div>
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] font-mono text-[#696969]">
                     {m.uncertainty_notes.map((u: string, i: number) => (
                       <li key={i}>{u}</li>
                     ))}
@@ -198,8 +198,8 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
         ))}
 
         {busy && (
-          <div className="p-3 rounded-2xl border-2 border-dashed border-black font-mono text-xs animate-pulse">
-            Running ledger & graph tools…
+          <div className="p-3 rounded-xl border border-[#b1f8ff] bg-[#f0fbfe] text-[#005870] font-mono text-xs animate-pulse">
+            Running ledger &amp; graph tools…
           </div>
         )}
       </div>
@@ -210,7 +210,7 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
           e.preventDefault();
           ask(question);
         }}
-        className="p-4 border-t-2 border-black bg-white flex items-center gap-2 shrink-0"
+        className="p-4 border-t border-[#dedede] bg-white flex items-center gap-2 shrink-0"
       >
         <input
           type="text"
@@ -218,12 +218,12 @@ export const CaseAssistantDrawer: React.FC<CaseAssistantDrawerProps> = ({
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask about transactions, cycles, KYC…"
           disabled={busy}
-          className="flex-1 px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs focus:outline-none focus:shadow-brutal-sm"
+          className="flex-1 px-3.5 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:outline-none focus:border-[#009bbe]"
         />
         <button
           type="submit"
           disabled={busy || !question.trim()}
-          className="h-9 w-9 rounded-full bg-black text-white border-2 border-black flex items-center justify-center hover:bg-white hover:text-black disabled:opacity-40 shrink-0"
+          className="h-9 w-9 rounded-[6px] bg-[#009bbe] text-white flex items-center justify-center hover:bg-[#007795] transition-colors disabled:opacity-40 shrink-0"
           aria-label="Send question"
         >
           <Send className="h-4 w-4" />

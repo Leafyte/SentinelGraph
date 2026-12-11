@@ -81,8 +81,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     const active = choice === value;
     return (
       <label
-        className={`flex gap-3 px-4 py-3 rounded-2xl border-2 border-black cursor-pointer transition-colors ${
-          active ? 'bg-black text-white shadow-brutal-sm' : 'bg-white text-black hover:bg-black hover:text-white'
+        className={`flex gap-3 px-4 py-3 rounded-xl border cursor-pointer transition-colors ${
+          active
+            ? 'border-[#e74a44] bg-[#ffece8]/60 text-[#070707]'
+            : 'border-[#dedede] bg-white text-[#4d4d4d] hover:border-[#009bbe]'
         }`}
       >
         <input
@@ -90,11 +92,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           name="choice"
           checked={active}
           onChange={() => setChoice(value)}
-          className="mt-1 accent-black"
+          className="mt-1 accent-[#e74a44]"
         />
         <span>
-          <span className="block font-mono text-xs font-bold uppercase">{title}</span>
-          <span className="block text-xs mt-0.5 opacity-90">{hint}</span>
+          <span className="block font-mono text-xs font-bold uppercase text-[#070707]">{title}</span>
+          <span className="block text-xs mt-0.5 text-[#696969]">{hint}</span>
         </span>
       </label>
     );
@@ -102,7 +104,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="feedback-modal-title"
@@ -110,20 +112,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border-[3px] border-black rounded-3xl max-w-lg w-full shadow-brutal-lg overflow-hidden">
-        <div className="flex items-start justify-between px-6 py-4 border-b-2 border-black bg-black text-white">
+      <div className="bg-white border border-[#dedede] rounded-2xl max-w-lg w-full shadow-xl overflow-hidden">
+        <div className="flex items-start justify-between px-6 py-4 u21-dark-surface text-white">
           <div>
             <h3 id="feedback-modal-title" className="font-display text-base font-bold uppercase tracking-wide">
               Record Disagreement
             </h3>
-            <p className="font-mono text-[11px] mt-0.5 opacity-90">
+            <p className="font-mono text-[11px] text-white/70 mt-0.5">
               Appended to SHA-256 audit chain for {caseId}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-full text-white border-2 border-white flex items-center justify-center hover:bg-white hover:text-black"
+            className="h-8 w-8 rounded-[6px] text-white/80 border border-white/25 flex items-center justify-center hover:bg-white/10 hover:text-white"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -132,7 +134,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="px-4 py-2.5 rounded-2xl border-2 border-black bg-black text-white font-mono text-xs">
+            <div className="px-4 py-2.5 rounded-xl border border-[#ffccc4] bg-[#ffece8] text-[#920d13] font-mono text-xs">
               [NOT SAVED] {error}
             </div>
           )}
@@ -147,7 +149,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="feedback-notes" className="block font-mono text-[11px] font-bold uppercase mb-1.5 pl-2">
+            <label htmlFor="feedback-notes" className="block font-mono text-[11px] font-bold uppercase text-[#696969] mb-1.5">
               Rationale *
             </label>
             <textarea
@@ -156,13 +158,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Verified GST registration for this kirana merchant; UPI credits match daily counter sales."
-              className="w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-black text-sm text-black focus:outline-none focus:shadow-brutal-sm"
+              className="w-full px-3.5 py-2.5 rounded-[6px] bg-white border border-[#dedede] text-sm text-[#070707] focus:outline-none focus:border-[#009bbe]"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="feedback-analyst" className="block font-mono text-[11px] font-bold uppercase mb-1.5 pl-2">
+            <label htmlFor="feedback-analyst" className="block font-mono text-[11px] font-bold uppercase text-[#696969] mb-1.5">
               Susheva Bank Officer *
             </label>
             <input
@@ -170,23 +172,23 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-full bg-white border-2 border-black font-mono text-sm text-black focus:outline-none focus:shadow-brutal-sm"
+              className="w-full px-3.5 py-2 rounded-[6px] bg-white border border-[#dedede] font-mono text-sm text-[#070707] focus:outline-none focus:border-[#009bbe]"
               required
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t-2 border-dashed border-black">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#ebebeb]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white"
+              className="px-4 py-2 bg-white text-[#4d4d4d] border border-[#dedede] rounded-[6px] font-mono text-xs font-bold uppercase hover:border-[#070707] hover:text-[#070707] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || !notes.trim() || !name.trim()}
-              className="px-5 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black disabled:opacity-40"
+              className="px-5 py-2 bg-[#e74a44] text-white rounded-[6px] font-mono text-xs font-bold uppercase hover:bg-[#ba2c2a] transition-colors disabled:opacity-40"
             >
               {submitting ? 'Saving…' : 'Record decision'}
             </button>

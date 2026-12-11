@@ -78,14 +78,14 @@ export const VerifyPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b-2 border-dashed border-black">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dedede]">
         <div>
-          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
+          <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-[5px] bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] mb-1.5">
             SENTINELGRAPH VERIFY · EVIDENCE-BASED INVESTIGATION SUPPORT
           </span>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight">SentinelGraph VERIFY</h1>
-          <p className="font-mono text-xs mt-1">
-            CONTEXTUAL EVIDENCE REVIEW QUEUE · ORIGINAL DETECT SCORES REMAIN IMMUTABLE FOR AUDITABILITY
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">SentinelGraph VERIFY</h1>
+          <p className="font-mono text-xs text-[#696969] mt-0.5">
+            Contextual evidence review queue · Original DETECT scores remain immutable for auditability
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export const VerifyPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/detect')}
-            className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5"
+            className="px-4 py-2 bg-[#e74a44] text-white rounded-[6px] font-mono text-xs font-bold uppercase hover:bg-[#ba2c2a] transition-colors inline-flex items-center gap-1.5"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             Open DETECT Queue
@@ -103,7 +103,7 @@ export const VerifyPage: React.FC = () => {
               type="button"
               onClick={handleLoadDemo}
               disabled={seeding}
-              className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5 disabled:opacity-40"
+              className="px-4 py-2 bg-[#009bbe] text-white rounded-[6px] font-mono text-xs font-bold uppercase hover:bg-[#007795] transition-colors inline-flex items-center gap-1.5 disabled:opacity-40"
             >
               <Database className="h-3.5 w-3.5" />
               {seeding ? 'Loading…' : 'Load Synthetic Demo Reviews'}
@@ -113,7 +113,7 @@ export const VerifyPage: React.FC = () => {
             type="button"
             onClick={loadQueue}
             disabled={loading}
-            className="px-3.5 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 bg-white text-[#070707] border border-[#dedede] rounded-[6px] font-mono text-xs font-bold uppercase hover:border-[#009bbe] hover:text-[#007795] transition-colors inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -122,7 +122,7 @@ export const VerifyPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="px-5 py-3 rounded-2xl border-2 border-black bg-black text-white font-mono text-xs flex items-center justify-between gap-3">
+        <div className="px-4 py-3 rounded-xl border border-[#ffccc4] bg-[#ffece8] text-[#920d13] font-mono text-xs flex items-center justify-between gap-3">
           <span>
             <strong>[UNAVAILABLE / ERROR]</strong> {error} (VERIFY never displays fabricated offline reviews.)
           </span>
@@ -134,38 +134,38 @@ export const VerifyPage: React.FC = () => {
 
       {/* Summary Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="brutal-card p-4">
-          <div className="font-mono text-[10px] font-bold uppercase">Total VERIFY Reviews</div>
-          <div className="font-display text-2xl font-bold tabular-nums mt-1">{total}</div>
+        <div className="brutal-card p-4 border-t-4 border-t-[#102e44]">
+          <div className="font-mono text-[10px] font-bold uppercase text-[#898989]">Total VERIFY Reviews</div>
+          <div className="font-display text-2xl font-bold tabular-nums text-[#070707] mt-1">{total}</div>
         </div>
-        <div className="brutal-card p-4">
-          <div className="font-mono text-[10px] font-bold uppercase">In Progress / Open</div>
-          <div className="font-display text-2xl font-bold tabular-nums mt-1">{openCount}</div>
+        <div className="brutal-card p-4 border-t-4 border-t-[#f59e0b]">
+          <div className="font-mono text-[10px] font-bold uppercase text-[#898989]">In Progress / Open</div>
+          <div className="font-display text-2xl font-bold tabular-nums text-[#b45309] mt-1">{openCount}</div>
         </div>
-        <div className="brutal-card p-4 bg-black text-white">
-          <div className="font-mono text-[10px] font-bold uppercase">Completed Assessments</div>
-          <div className="font-display text-2xl font-bold tabular-nums mt-1">{completedCount}</div>
+        <div className="rounded-2xl u21-dark-surface text-white p-4 shadow-md border-t-4 border-t-[#15be74]">
+          <div className="font-mono text-[10px] font-bold uppercase text-white/70">Completed Assessments</div>
+          <div className="font-display text-2xl font-bold tabular-nums text-[#15be74] mt-1">{completedCount}</div>
         </div>
       </section>
 
       {/* Queue Table */}
       <section className="brutal-card overflow-hidden">
-        <div className="p-4 border-b-2 border-black flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border-2 border-black bg-white flex-1 min-w-[200px]">
-            <Search className="h-3.5 w-3.5 shrink-0" />
+        <div className="p-4 border-b border-[#ebebeb] bg-[#f5f5f5]/50 flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white flex-1 min-w-[200px] focus-within:border-[#009bbe]">
+            <Search className="h-3.5 w-3.5 text-[#898989] shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search Verification ID, Account ID, Investigator, Case ID…"
-              className="w-full bg-transparent font-mono text-xs outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#070707] outline-none"
             />
           </div>
           <select
             aria-label="Filter by workflow status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-full border-2 border-black bg-white font-mono text-xs font-bold uppercase"
+            className="px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold uppercase text-[#070707]"
           >
             <option value="">All Workflow Statuses</option>
             <option value="OPEN">OPEN</option>
@@ -178,7 +178,7 @@ export const VerifyPage: React.FC = () => {
             aria-label="Filter by assessment"
             value={assessmentFilter}
             onChange={(e) => setAssessmentFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-full border-2 border-black bg-white font-mono text-xs font-bold uppercase"
+            className="px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold uppercase text-[#070707]"
           >
             <option value="">All Assessments</option>
             <option value="LEGITIMATE_ACTIVITY_SUPPORTED">Legitimate Activity Supported</option>
@@ -191,7 +191,7 @@ export const VerifyPage: React.FC = () => {
             aria-label="Filter by dataset scope"
             value={scopeFilter}
             onChange={(e) => setScopeFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-full border-2 border-black bg-white font-mono text-xs font-bold uppercase"
+            className="px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold uppercase text-[#070707]"
           >
             <option value="">All Scopes</option>
             <option value="ACTIVE_LEDGER">ACTIVE_LEDGER</option>
@@ -201,7 +201,7 @@ export const VerifyPage: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-black text-white font-mono text-[10px] uppercase tracking-wider">
+            <thead className="u21-dark-surface text-white font-mono text-[10px] uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-3">Account ID</th>
                 <th className="py-3 px-2 text-right">Original DETECT Score</th>
@@ -213,17 +213,17 @@ export const VerifyPage: React.FC = () => {
                 <th className="py-3 px-3 text-right">Workspace</th>
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-black font-mono text-xs">
+            <tbody className="divide-y divide-[#ebebeb] font-mono text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center">
+                  <td colSpan={8} className="py-10 text-center text-[#898989]">
                     Loading verification queue…
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center space-y-2">
-                    <div>No VERIFY reviews found yet.</div>
+                  <td colSpan={8} className="py-10 text-center space-y-2 text-[#696969]">
+                    <div className="font-bold text-[#070707]">No VERIFY reviews found yet.</div>
                     <div className="text-[11px]">
                       Select an account in <strong>SentinelGraph DETECT</strong> and click <strong>Start Verification</strong>, or load the isolated synthetic demo reviews.
                     </div>
@@ -234,32 +234,40 @@ export const VerifyPage: React.FC = () => {
                   <tr
                     key={r.verification_id}
                     onClick={() => navigate(`/verify/${r.verification_id}`)}
-                    className="cursor-pointer hover:bg-black/5 transition-colors"
+                    className="cursor-pointer hover:bg-[#f0fbfe]/60 transition-colors"
                   >
                     <td className="py-3 px-3">
-                      <div className="font-bold">{r.account_id}</div>
-                      <div className="text-[10px] flex items-center gap-1.5 mt-0.5">
+                      <div className="font-bold text-[#070707]">{r.account_id}</div>
+                      <div className="text-[10px] text-[#898989] flex items-center gap-1.5 mt-0.5">
                         <span>{r.verification_id}</span>
                         {r.is_synthetic && (
-                          <span className="px-1.5 py-0.2 rounded-full border border-dashed border-black text-[9px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded-[5px] bg-[#fff4ce] text-[#854d0e] border border-[#fde68a] text-[9px] font-bold">
                             SYNTHETIC
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-2 text-right font-bold tabular-nums text-sm">{r.original_detect_score}</td>
+                    <td className="py-3 px-2 text-right font-bold tabular-nums text-sm text-[#070707]">
+                      {r.original_detect_score}
+                    </td>
                     <td className="py-3 px-2">
                       <DetectPriorityBadge priority={r.original_detect_priority} size="sm" />
                     </td>
                     <td className="py-3 px-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full border-2 border-black text-[10px] font-bold uppercase">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-[5px] text-[10px] font-bold uppercase ${
+                          r.workflow_status === 'REVIEW_COMPLETED'
+                            ? 'bg-[#15be74]/15 text-[#0d7a4a]'
+                            : 'bg-[#f5f5f5] text-[#4d4d4d] border border-[#dedede]'
+                        }`}
+                      >
                         {r.workflow_status.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="py-3 px-2 text-[11px]">{r.assigned_investigator || 'Unassigned'}</td>
-                    <td className="py-3 px-2 text-[11px]">
+                    <td className="py-3 px-2 text-[11px] text-[#4d4d4d]">{r.assigned_investigator || 'Unassigned'}</td>
+                    <td className="py-3 px-2 text-[11px] text-[#070707]">
                       <div>{r.linked_evidence_count} vault file(s)</div>
-                      <div className="text-[10px] opacity-75">
+                      <div className="text-[10px] text-[#898989]">
                         {r.checks_reviewed_count}/{r.total_checks_count} checks reviewed
                       </div>
                     </td>
@@ -273,7 +281,7 @@ export const VerifyPage: React.FC = () => {
                           e.stopPropagation();
                           navigate(`/verify/${r.verification_id}`);
                         }}
-                        className="px-3 py-1 bg-black text-white text-[10px] font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1"
+                        className="px-3 py-1.5 bg-[#070707] text-white rounded-[6px] text-[10px] font-bold uppercase hover:bg-[#009bbe] transition-colors inline-flex items-center gap-1"
                       >
                         Open <ArrowRight className="h-3 w-3" />
                       </button>

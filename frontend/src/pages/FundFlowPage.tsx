@@ -155,26 +155,26 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
   return (
     <div className="space-y-5">
       {!embedded && (
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-2 border-dashed border-black">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#dedede]">
           <div>
-            <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border-2 border-black bg-white mb-1.5">
-              MODULES B, C &amp; E · EXACT DECIMAL RECONSTRUCTION
+            <span className="inline-block font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-[5px] bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff] mb-1.5">
+              EXACT DECIMAL RECONSTRUCTION
             </span>
-            <h1 className="font-display text-2xl font-bold uppercase tracking-tight">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#070707]">
               Fund Flow Reconstruction
             </h1>
-            <p className="font-mono text-xs mt-1">
-              MULTI-HOP CONSERVATION · SPLIT &amp; CONSOLIDATION DETECTION · CHRONOLOGICAL TIMELINE
+            <p className="font-mono text-xs text-[#696969] mt-0.5">
+              Multi-hop conservation · Split &amp; consolidation detection · Chronological timeline
             </p>
           </div>
           {result && (
             <button
               type="button"
               onClick={exportSnapshotJson}
-              className="px-4 py-2 bg-white text-black font-mono text-xs font-bold uppercase brutal-btn hover:bg-black hover:text-white inline-flex items-center gap-1.5 self-start sm:self-auto"
+              className="px-3.5 py-2 bg-white text-[#070707] border border-[#dedede] rounded-[6px] font-mono text-xs font-bold uppercase hover:border-[#009bbe] hover:text-[#007795] transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto"
             >
               <Download className="h-3.5 w-3.5" />
-              Export Snapshot (JSON)
+              Export JSON
             </button>
           )}
         </div>
@@ -184,31 +184,31 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
       <div className="brutal-card p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Origin Txn ID</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">Origin Txn ID</label>
             <input
               type="text"
               value={originTxn}
               onChange={(e) => setOriginTxn(e.target.value)}
               placeholder="TXN_..."
-              className="w-full px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:border-[#009bbe] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Or Seed Account</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">Or Seed Account</label>
             <input
               type="text"
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
               placeholder="ACC_..."
-              className="w-full px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:border-[#009bbe] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Max Hops</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">Max Hops</label>
             <select
               value={maxHops}
               onChange={(e) => setMaxHops(Number(e.target.value))}
-              className="w-full px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs font-bold"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold text-[#070707]"
             >
               {[1, 2, 3, 4, 5, 6].map((h) => (
                 <option key={h} value={h}>
@@ -218,11 +218,11 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Time Window</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">Time Window</label>
             <select
               value={windowHours}
               onChange={(e) => setWindowHours(Number(e.target.value))}
-              className="w-full px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs font-bold"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold text-[#070707]"
             >
               <option value={6}>6 hours</option>
               <option value={24}>24 hours</option>
@@ -231,11 +231,11 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] font-bold uppercase mb-1 pl-2">Allocation</label>
+            <label className="block font-mono text-[10px] font-bold uppercase text-[#696969] mb-1">Allocation</label>
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value as 'PROPORTIONAL' | 'FIFO')}
-              className="w-full px-4 py-2 rounded-full border-2 border-black bg-white font-mono text-xs font-bold"
+              className="w-full px-3 py-2 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs font-bold text-[#070707]"
             >
               <option value="PROPORTIONAL">PROPORTIONAL</option>
               <option value="FIFO">FIFO</option>
@@ -243,9 +243,9 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase">Quick pick:</span>
+            <span className="font-mono text-[10px] font-bold uppercase text-[#898989]">Quick pick:</span>
             {sampleTxns.slice(0, 4).map((t) => (
               <button
                 key={t.txn_id}
@@ -254,7 +254,7 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
                   setOriginTxn(t.txn_id);
                   setAccountId('');
                 }}
-                className="px-2.5 py-0.5 rounded-full border border-black font-mono text-[10px] hover:bg-black hover:text-white"
+                className="px-2.5 py-1 rounded-[5px] border border-[#dedede] bg-[#f5f5f5] text-[#4d4d4d] font-mono text-[10px] font-bold hover:border-[#009bbe] hover:bg-[#f0fbfe] hover:text-[#005870] transition-colors"
               >
                 {t.txn_id}
               </button>
@@ -265,7 +265,7 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
             type="button"
             disabled={loading}
             onClick={runTrace}
-            className="px-5 py-2 bg-black text-white font-mono text-xs font-bold uppercase brutal-btn hover:bg-white hover:text-black inline-flex items-center gap-1.5"
+            className="px-4 py-2 bg-[#e74a44] text-white rounded-[6px] font-mono text-xs font-bold uppercase hover:bg-[#ba2c2a] transition-colors disabled:opacity-40 inline-flex items-center gap-1.5"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             {loading ? 'Reconstructing…' : 'Reconstruct Flow'}
@@ -274,7 +274,7 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
       </div>
 
       {error && (
-        <div className="px-5 py-3 rounded-full border-2 border-black bg-black text-white font-mono text-xs">
+        <div className="px-4 py-3 rounded-xl border border-[#ffccc4] bg-[#ffece8] text-[#920d13] font-mono text-xs">
           <strong>[ERROR]</strong> {error}
         </div>
       )}
@@ -283,45 +283,45 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
         <div className="space-y-5">
           {/* Conservation Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="brutal-card p-4">
-              <div className="font-mono text-[10px] font-bold uppercase">Originating Amount</div>
-              <div className="font-mono text-2xl font-bold tabular-nums mt-1">
+            <div className="brutal-card p-4 border-t-4 border-t-[#102e44]">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#898989]">Originating Amount</div>
+              <div className="font-mono text-2xl font-bold tabular-nums text-[#070707] mt-1">
                 ₹{Number(result.summary.original_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </div>
-              <div className="font-mono text-[10px] mt-1">{result.origin_transaction.txn_id}</div>
+              <div className="font-mono text-[10px] text-[#696969] mt-1">{result.origin_transaction.txn_id}</div>
             </div>
-            <div className="rounded-3xl border-2 border-black bg-black text-white shadow-brutal p-4">
-              <div className="font-mono text-[10px] font-bold uppercase">Traced Downstream</div>
+            <div className="rounded-2xl u21-dark-surface text-white p-4 shadow-md border-t-4 border-t-[#e74a44]">
+              <div className="font-mono text-[10px] font-bold uppercase text-white/70">Traced Downstream</div>
               <div className="font-mono text-2xl font-bold tabular-nums mt-1">
                 ₹{Number(result.summary.traced_downstream_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </div>
-              <div className="font-mono text-[10px] mt-1">
+              <div className="font-mono text-[10px] text-[#46daff] mt-1">
                 {result.summary.intermediary_count} INTERMEDIARIES · {result.summary.path_count} PATHS
               </div>
             </div>
-            <div className="brutal-card p-4">
-              <div className="font-mono text-[10px] font-bold uppercase">Untraced / Retained</div>
-              <div className="font-mono text-2xl font-bold tabular-nums mt-1">
+            <div className="brutal-card p-4 border-t-4 border-t-[#15be74]">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#898989]">Untraced / Retained</div>
+              <div className="font-mono text-2xl font-bold tabular-nums text-[#070707] mt-1">
                 ₹{Number(result.summary.untraced_or_retained_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </div>
-              <div className="font-mono text-[10px] mt-1">
+              <div className="font-mono text-[10px] text-[#0d7a4a] font-bold mt-1">
                 CONSERVATION: {result.summary.conservation_verified ? 'VERIFIED ✓' : 'CHECK'}
               </div>
             </div>
-            <div className="brutal-card p-4">
-              <div className="font-mono text-[10px] font-bold uppercase">Splits / Consolidations</div>
-              <div className="font-mono text-2xl font-bold tabular-nums mt-1">
+            <div className="brutal-card p-4 border-t-4 border-t-[#009bbe]">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#898989]">Splits / Consolidations</div>
+              <div className="font-mono text-2xl font-bold tabular-nums text-[#070707] mt-1">
                 {result.summary.split_events_count} / {result.summary.consolidation_events_count}
               </div>
-              <div className="font-mono text-[10px] mt-1">
+              <div className="font-mono text-[10px] text-[#696969] mt-1">
                 MAX-FLOW BOUND: ₹{Number(result.summary.max_flow_upper_bound).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
 
           {/* Epistemic Disclaimer */}
-          <div className="px-5 py-3 rounded-2xl border-2 border-dashed border-black bg-white font-mono text-xs">
-            <strong>[ATTRIBUTION &amp; UNCERTAINTY NOTICE]</strong> {result.methodology_disclaimer}
+          <div className="px-4 py-2.5 rounded-xl border border-[#fde68a] bg-[#fff4ce] text-[#854d0e] font-mono text-xs">
+            <strong>[ATTRIBUTION NOTICE]</strong> {result.methodology_disclaimer}
           </div>
 
           {/* Subtabs */}
@@ -454,28 +454,30 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
               <NetworkGraphView graphData={result.graph} />
               {(result.splits.length > 0 || result.consolidations.length > 0) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  <div className="p-4 rounded-2xl border-2 border-black space-y-2">
-                    <div className="font-mono text-xs font-bold uppercase">Split Events ({result.splits.length})</div>
+                  <div className="p-4 rounded-xl border border-[#dedede] bg-[#f5f5f5]/60 space-y-2">
+                    <div className="font-mono text-xs font-bold uppercase text-[#070707]">
+                      Split Events ({result.splits.length})
+                    </div>
                     {result.splits.length === 0 ? (
-                      <div className="font-mono text-xs">None detected.</div>
+                      <div className="font-mono text-xs text-[#898989]">None detected.</div>
                     ) : (
                       result.splits.map((s: any, i: number) => (
-                        <div key={i} className="font-mono text-xs border-t border-dashed border-black pt-1.5">
-                          <strong>{s.account_id}</strong> → {s.outbound_count} targets (₹{s.total_split_amount})
+                        <div key={i} className="font-mono text-xs text-[#4d4d4d] border-t border-[#dedede] pt-1.5">
+                          <strong className="text-[#070707]">{s.account_id}</strong> → {s.outbound_count} targets (₹{s.total_split_amount})
                         </div>
                       ))
                     )}
                   </div>
-                  <div className="p-4 rounded-2xl border-2 border-black space-y-2">
-                    <div className="font-mono text-xs font-bold uppercase">
+                  <div className="p-4 rounded-xl border border-[#dedede] bg-[#f5f5f5]/60 space-y-2">
+                    <div className="font-mono text-xs font-bold uppercase text-[#070707]">
                       Consolidation Events ({result.consolidations.length})
                     </div>
                     {result.consolidations.length === 0 ? (
-                      <div className="font-mono text-xs">None detected.</div>
+                      <div className="font-mono text-xs text-[#898989]">None detected.</div>
                     ) : (
                       result.consolidations.map((c: any, i: number) => (
-                        <div key={i} className="font-mono text-xs border-t border-dashed border-black pt-1.5">
-                          <strong>{c.account_id}</strong> ← {c.inbound_count} sources (₹{c.total_consolidated_amount})
+                        <div key={i} className="font-mono text-xs text-[#4d4d4d] border-t border-[#dedede] pt-1.5">
+                          <strong className="text-[#070707]">{c.account_id}</strong> ← {c.inbound_count} sources (₹{c.total_consolidated_amount})
                         </div>
                       ))
                     )}
@@ -490,24 +492,24 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
               {result.paths.map((p: any, idx: number) => (
                 <div key={idx} className="brutal-card p-5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold">{p.account_path.join(' → ')}</span>
+                    <span className="font-mono text-xs font-bold text-[#070707]">{p.account_path.join(' → ')}</span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-3 py-0.5 rounded-full border-2 border-black bg-black text-white font-mono text-xs font-bold">
+                      <span className="px-2.5 py-0.5 rounded-[5px] bg-[#102e44] text-white font-mono text-xs font-bold">
                         ₹{p.amount_attributed}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full border border-black font-mono text-[10px] font-bold uppercase">
+                      <span className="px-2 py-0.5 rounded-[5px] border border-[#b1f8ff] bg-[#f0fbfe] text-[#005870] font-mono text-[10px] font-bold uppercase">
                         {p.attribution_method} · CONF: {p.confidence_level}
                       </span>
                       {p.is_uncertain && (
-                        <span className="px-2.5 py-0.5 rounded-full border-2 border-dashed border-black font-mono text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded-[5px] border border-[#fde68a] bg-[#fff4ce] text-[#854d0e] font-mono text-[10px] font-bold uppercase">
                           UNCERTAIN LEAD
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="font-mono text-[11px]">TXNS: {p.related_txn_ids.join(', ')}</div>
+                  <div className="font-mono text-[11px] text-[#696969]">TXNS: {p.related_txn_ids.join(', ')}</div>
                   {p.uncertainty_indicators?.length > 0 && (
-                    <ul className="list-disc pl-5 text-xs space-y-0.5 pt-1 border-t border-dashed border-black">
+                    <ul className="list-disc pl-5 text-xs text-[#4d4d4d] space-y-0.5 pt-1.5 border-t border-[#ebebeb]">
                       {p.uncertainty_indicators.map((u: string, i: number) => (
                         <li key={i}>{u}</li>
                       ))}
@@ -520,25 +522,25 @@ export const FundFlowPage: React.FC<FundFlowPageProps> = ({
 
           {subTab === 'timeline' && (
             <div className="brutal-card overflow-hidden">
-              <div className="px-5 py-3.5 bg-black text-white font-mono text-xs font-bold uppercase">
+              <div className="px-5 py-3.5 u21-dark-surface text-white font-mono text-xs font-bold uppercase">
                 Chronological Movement Timeline
               </div>
               {!timeline?.events?.length ? (
-                <div className="p-8 text-center font-mono text-xs">NO TIMELINE EVENTS AVAILABLE.</div>
+                <div className="p-8 text-center font-mono text-xs text-[#898989]">NO TIMELINE EVENTS AVAILABLE.</div>
               ) : (
-                <ul className="divide-y-2 divide-black">
+                <ul className="divide-y divide-[#ebebeb]">
                   {timeline.events.map((ev: any, idx: number) => (
-                    <li key={idx} className="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3">
+                    <li key={idx} className="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3 hover:bg-[#f5f5f5]/50 transition-colors">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full border border-black font-mono text-[10px] font-bold uppercase">
+                          <span className="px-2 py-0.5 rounded-[5px] border border-[#dedede] bg-[#f5f5f5] text-[#4d4d4d] font-mono text-[10px] font-bold uppercase">
                             {ev.category}
                           </span>
-                          <span className="font-display text-sm font-bold">{ev.title}</span>
+                          <span className="font-display text-sm font-bold text-[#070707]">{ev.title}</span>
                         </div>
-                        <p className="text-xs font-mono">{ev.description}</p>
+                        <p className="text-xs font-mono text-[#696969]">{ev.description}</p>
                       </div>
-                      <span className="font-mono text-[11px] tabular-nums">{formatDateTime(ev.timestamp)}</span>
+                      <span className="font-mono text-[11px] text-[#898989] tabular-nums">{formatDateTime(ev.timestamp)}</span>
                     </li>
                   ))}
                 </ul>

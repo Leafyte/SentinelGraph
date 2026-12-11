@@ -52,19 +52,19 @@ export const CaseDetectVerifyPanel: React.FC<{
 
   return (
     <section className="brutal-card p-5 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-black pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebebeb] pb-2.5">
         <div>
-          <h3 className="font-display text-sm font-bold uppercase tracking-wide">
-            Linked DETECT Priority &amp; VERIFY Evidence Reference
+          <h3 className="font-display text-sm font-bold uppercase tracking-wide text-[#070707]">
+            Linked DETECT Priority &amp; VERIFY Evidence
           </h3>
-          <p className="font-mono text-[11px]">
-            Separate deterministic triage &amp; evidence-review records (never modifies this case’s AML risk score or STR filing decision).
+          <p className="font-mono text-[10px] text-[#898989]">
+            Separate deterministic triage &amp; evidence review (independent from AML risk score &amp; STR decision).
           </p>
         </div>
         <button
           type="button"
           onClick={() => navigate('/detect')}
-          className="px-3 py-1 rounded-full border-2 border-black bg-white hover:bg-black hover:text-white font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1"
+          className="px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white hover:border-[#009bbe] hover:text-[#009bbe] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 transition-colors"
         >
           Open DETECT <ArrowRight className="h-3 w-3" />
         </button>
@@ -72,25 +72,25 @@ export const CaseDetectVerifyPanel: React.FC<{
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
         {detectInfo && (
-          <div className="rounded-xl border-2 border-black p-3.5 space-y-1.5 bg-white">
+          <div className="rounded-xl border border-[#dedede] p-3.5 space-y-1.5 bg-[#f5f5f5]/60">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold uppercase inline-flex items-center gap-1.5">
-                <ShieldAlert className="h-3.5 w-3.5" /> DETECT ({detectInfo.account_id})
+              <span className="font-bold uppercase inline-flex items-center gap-1.5 text-[#070707]">
+                <ShieldAlert className="h-3.5 w-3.5 text-[#e74a44]" /> DETECT ({detectInfo.account_id})
               </span>
               <DetectPriorityBadge priority={detectInfo.priority_band} score={detectInfo.total_score} size="sm" />
             </div>
-            <div className="text-[11px]">
-              Eval: {detectInfo.evaluation_id} · Data Sufficiency: <strong>{detectInfo.data_sufficiency}</strong>
+            <div className="text-[11px] text-[#696969]">
+              Eval: {detectInfo.evaluation_id} · Sufficiency: <strong className="text-[#070707]">{detectInfo.data_sufficiency}</strong>
             </div>
           </div>
         )}
 
-        <div className="rounded-xl border-2 border-black p-3.5 space-y-1.5 bg-white">
-          <div className="font-bold uppercase inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5" /> VERIFY Reviews ({reviews.length})
+        <div className="rounded-xl border border-[#dedede] p-3.5 space-y-1.5 bg-[#f5f5f5]/60">
+          <div className="font-bold uppercase inline-flex items-center gap-1.5 text-[#070707]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#009bbe]" /> VERIFY Reviews ({reviews.length})
           </div>
           {reviews.length === 0 ? (
-            <div className="text-[11px]">No VERIFY reviews recorded for this account/case yet.</div>
+            <div className="text-[11px] text-[#898989]">No VERIFY reviews recorded yet.</div>
           ) : (
             <div className="space-y-1.5">
               {reviews.slice(0, 3).map((r) => (
@@ -98,7 +98,7 @@ export const CaseDetectVerifyPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => navigate(`/verify/${r.verification_id}`)}
-                    className="underline font-bold"
+                    className="text-[#009bbe] hover:underline font-bold"
                   >
                     {r.verification_id} ({r.workflow_status})
                   </button>
