@@ -1,8 +1,9 @@
 import ipaddress
 import os
 from urllib.parse import urlparse
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Optional
+from typing import Any, Optional
 
 
 def is_private_or_local_url(url: Optional[str]) -> bool:
@@ -23,6 +24,11 @@ def is_private_or_local_url(url: Optional[str]) -> bool:
         return ip.is_loopback or ip.is_private or ip.is_link_local
     except ValueError:
         return False
+
+
+_CONFIG_DIR = os.path.dirname(os.path.abspath(__file__))
+_BACKEND_DIR = os.path.dirname(_CONFIG_DIR)
+_REPO_ROOT = os.path.dirname(_BACKEND_DIR)
 
 
 class Settings(BaseSettings):
@@ -47,6 +53,13 @@ class Settings(BaseSettings):
     # None = auto (mask PII for external providers; skip only for openai_compatible on localhost/private network)
     LLM_MASK_PII: Optional[bool] = None
     LLM_CACHE_ENABLED: bool = True
+
+    @field_validator("LLM_MASK_PII", mode="before")
+    @classmethod
+    def _empty_str_to_none(cls, v: Any) -> Any:
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     # Legacy Groq settings (preserved for backward compatibility)
     GROQ_API_KEY: Optional[str] = None
@@ -89,9 +102,13 @@ class Settings(BaseSettings):
     ENABLE_RATE_LIMIT: bool = True
     
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(
+            os.path.join(_REPO_ROOT, ".env"),
+            os.path.join(_BACKEND_DIR, ".env"),
+            ".env",
+        ),
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
     )
 
     @property
