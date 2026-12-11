@@ -71,6 +71,71 @@ class FinancialGraphStore:
 
         self._is_built = True
 
+    def compute_account_graph_features(self, db: Session) -> Dict[str, Dict[str, float]]:
+        """Compute per-account graph features for supervised mule/AML detection (Phase 4):
+        in_degree, out_degree, first_time_payer_share, pass_through_ratio, two_hop_reach,
+        pagerank, and community_size.
+        """
+        self.build_graph(db)
+        g = self.graph
+        if g.number_of_nodes() == 0:
+            return {}
+
+        try:
+            pr = nx.pagerank(g, max_iter=50)
+        except Exception:
+            pr = {n: 0.0 for n in g.nodes()}
+
+        # Weakly connected component sizes (fast, deterministic community proxy)
+        comp_size: Dict[str, int] = {}
+        for comp in nx.weakly_connected_components(g):
+            sz = len(comp)
+            for node in comp:
+                comp_size[node] = sz
+
+        # Compute incoming/outgoing volumes & first-time-payer share from ledger edges
+        in_vol: Dict[str, float] = {}
+        out_vol: Dict[str, float] = {}
+        in_edge_txns: Dict[str, int] = {}
+        in_unique_senders: Dict[str, int] = {}
+        for u, v, data in g.edges(data=True):
+            amt = float(data.get("total_amount", 0.0))
+            cnt = int(data.get("count", 1))
+            out_vol[u] = out_vol.get(u, 0.0) + amt
+            in_vol[v] = in_vol.get(v, 0.0) + amt
+            in_edge_txns[v] = in_edge_txns.get(v, 0) + cnt
+            in_unique_senders[v] = in_unique_senders.get(v, 0) + 1
+
+        features: Dict[str, Dict[str, float]] = {}
+        for node in g.nodes():
+            in_deg = g.in_degree(node)
+            out_deg = g.out_degree(node)
+            # 2-hop reach (directed outgoing + incoming neighbors up to 2 hops)
+            hop1 = set(g.successors(node)) | set(g.predecessors(node))
+            hop2 = set(hop1)
+            for nb in hop1:
+                hop2.update(g.successors(nb))
+                hop2.update(g.predecessors(nb))
+            hop2.discard(node)
+
+            iv = in_vol.get(node, 0.0)
+            ov = out_vol.get(node, 0.0)
+            pass_ratio = min(2.0, ov / iv) if iv > 0 else 0.0
+            tot_in_cnt = in_edge_txns.get(node, 0)
+            # Ratio of distinct senders to total inbound transactions (close to 1.0 = mostly first-time/one-off payers)
+            ftp_share = (in_unique_senders.get(node, 0) / tot_in_cnt) if tot_in_cnt > 0 else 0.0
+
+            features[node] = {
+                "in_degree": float(in_deg),
+                "out_degree": float(out_deg),
+                "first_time_payer_share": round(ftp_share, 4),
+                "pass_through_ratio": round(pass_ratio, 4),
+                "two_hop_reach": float(len(hop2)),
+                "pagerank": round(float(pr.get(node, 0.0)), 6),
+                "community_size": float(comp_size.get(node, 1)),
+            }
+        return features
+
     def analyze_entity_subgraph(self, account_id: str, max_hops: int = 2) -> Dict[str, Any]:
         if not self.graph.has_node(account_id):
             return {
@@ -199,3 +264,4 @@ class FinancialGraphStore:
 
 
 financial_graph_store = FinancialGraphStore()
+graph_store = financial_graph_store

@@ -346,6 +346,24 @@ class TransactionMonitor:
                         )
 
         # ----------------------------------------------------
+        # 2b. Supervised ML Detection Enrichment (Phase 4)
+        # ----------------------------------------------------
+        try:
+            from app.services.ml_models import aml_model_registry
+            ml_preds = aml_model_registry.predict_all_accounts(db, seed=self.seed)
+            txn_to_sender = {t.txn_id: t.sender_account_id for t in txns}
+            for alt in alerts:
+                subj = txn_to_sender.get(alt.entity_id, alt.entity_id) if alt.entity_type == "TRANSACTION" else alt.entity_id
+                pred = ml_preds.get(subj)
+                if pred:
+                    feats = dict(alt.features_json or {})
+                    feats["ml_detection_prob"] = pred["probability"]
+                    feats["ml_model_version"] = pred["model_version"]
+                    alt.features_json = feats
+        except Exception:
+            pass
+
+        # ----------------------------------------------------
         # 3. Assign Train vs Held-Out Test Splits
         # ----------------------------------------------------
         # Split by a stable hash of the alerted entity so every alert type appears in both splits

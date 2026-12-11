@@ -32,6 +32,7 @@ htmlcov/
 *.db
 *.db-shm
 *.db-wal
+backend/app/services/model_artifacts/*.pkl
 *.sqlite3
 *.sqlite
 evidence_vault/
