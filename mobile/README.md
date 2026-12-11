@@ -12,7 +12,9 @@ Customer-facing fraud complaint portal for **Susheva Bank**, styled with the exa
 - **Live Tracking (`My Complaints`)**: Filterable complaint list with a 4-stage visual progress timeline (`Submitted → Ledger & DETECT Link → AML Triage & Review → Investigation Case`).
 - **Server & Identity (`Server`)**: Configure the backend URL (`localhost`, `10.0.2.2`, or your LAN IP for Expo Go) and test `/api/health`.
 
-## Quick Start
+## Quick Start (Expo `58.0.5` / SDK 58)
+
+> **Node Requirement:** Expo SDK 58 requires Node `>= 22.13` (or `>= 24.3`). If your default shell uses an older Node version via Volta/nvm, prefix commands with `PATH="/opt/homebrew/bin:$PATH"` (Homebrew Node 24) or switch your Node version.
 
 1. Start the SentinelGraph FastAPI backend from the repo root:
    ```bash

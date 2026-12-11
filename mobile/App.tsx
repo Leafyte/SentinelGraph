@@ -90,7 +90,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" backgroundColor={Colors.darkSurface} />
+      <StatusBar style="light" />
       <SafeAreaView style={styles.safeTop} edges={['top']}>
         <HeaderBar online={online} customerName={profile.name} />
       </SafeAreaView>
