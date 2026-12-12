@@ -39,6 +39,7 @@ interface NavItem {
 export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
   const location = useLocation();
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
+  const lastBadgeSyncRef = useRef<number>(0);
 
   const [health, setHealth] = useState<{
     status: string;
@@ -68,8 +69,11 @@ export const Layout: React.FC<LayoutProps> = ({ session, onLogout }) => {
   }, []);
 
   useEffect(() => {
+    const now = Date.now();
+    if (now - lastBadgeSyncRef.current < 15000) return;
+    lastBadgeSyncRef.current = now;
     apiClient
-      .getInvestigations({ status: 'COMPLETED', limit: 200 })
+      .getInvestigations({ status: 'COMPLETED', limit: 100 })
       .then((cases) => setPendingReviewCount(cases.filter((c) => !c.analyst_review).length))
       .catch(() => setPendingReviewCount(null));
     apiClient

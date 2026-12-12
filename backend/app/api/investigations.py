@@ -2,7 +2,7 @@ import datetime
 import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, defer, selectinload
 from app.db.session import get_db
 from app.agents.auditing import GENESIS_HASH, entry_hash
 from app.db.models import (
@@ -71,7 +71,15 @@ def list_investigations(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db)
 ):
-    query = db.query(InvestigationCase).options(selectinload(InvestigationCase.feedback))
+    query = db.query(InvestigationCase).options(
+        selectinload(InvestigationCase.feedback),
+        defer(InvestigationCase.plan_json),
+        defer(InvestigationCase.hypotheses_json),
+        defer(InvestigationCase.subagent_evidence_json),
+        defer(InvestigationCase.reasoning_json),
+        defer(InvestigationCase.sar_report_text),
+        defer(InvestigationCase.agent_trail_json),
+    )
     if status:
         query = query.filter(InvestigationCase.status == status)
     if decision:

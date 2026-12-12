@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from app.security import RateLimitMiddleware, SecurityHeadersMiddleware, cors_settings
 from app.config import settings
 from app.db.session import init_db
@@ -59,6 +60,7 @@ async def warming_up_guard(request, call_next):
 
 
 # Added last = outermost, so CORS and security headers also apply to 429/503 above.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(CORSMiddleware, **cors_settings())

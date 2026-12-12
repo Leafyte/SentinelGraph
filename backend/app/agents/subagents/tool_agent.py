@@ -24,7 +24,7 @@ from app.security import UserContext
 from app.services.investigation_tools import TOOL_DESCRIPTIONS, execute_tool
 from app.services.llm import LLMService, llm_service as default_llm_service, wrap_untrusted_data
 
-MAX_EVIDENCE_TOOL_STEPS = 8
+MAX_EVIDENCE_TOOL_STEPS = 3
 
 EVIDENCE_TOOLS_ALLOWED = (
     "ledger_query",
@@ -100,12 +100,20 @@ def evidence_tool_agent_node(
 
             for step_i in range(budget + 1):
                 remaining = budget - step_i
+                compact_prior = [
+                    {
+                        "tool": c.get("tool"),
+                        "summary": str(c.get("summary") or "")[:180],
+                        "cited": (c.get("cited_txn_ids") or [])[:6],
+                    }
+                    for c in tool_calls_log
+                ]
                 usr_prompt = (
                     f"Subject Account: {subject_acc}\n"
                     f"Alert Type: {alert.get('alert_type')} · Severity: {alert.get('severity')}\n"
                     f"Remaining tool call budget: {remaining}\n"
-                    f"{wrap_untrusted_data('PLAN_AND_HYPOTHESES', {'plan_objective': plan.get('primary_objective'), 'hypotheses': hypotheses})}\n"
-                    f"{wrap_untrusted_data('PRIOR_TOOL_CALLS', tool_calls_log)}\n"
+                    f"{wrap_untrusted_data('PLAN_AND_HYPOTHESES', {'plan_objective': plan.get('primary_objective'), 'hypotheses': [h.get('title') for h in hypotheses[:3]]})}\n"
+                    f"{wrap_untrusted_data('PRIOR_TOOL_CALLS', compact_prior)}\n"
                     + ("Tool budget is 0 — you MUST return action='finish'." if remaining <= 0 else "")
                 )
                 decision, rec = client.complete_structured(

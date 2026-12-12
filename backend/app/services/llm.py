@@ -310,7 +310,20 @@ class LLMService:
         self._transport_fn = transport_fn
         self._cache: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
         self._cache_lock = threading.Lock()
+        self._http_lock = threading.Lock()
+        self._http_client: Optional[httpx.Client] = None
         self.last_call_record: Optional[Dict[str, Any]] = None
+
+    def _get_http_client(self) -> httpx.Client:
+        """Lazily initialize a shared keep-alive httpx.Client to reuse TLS connections."""
+        if self._http_client is None or self._http_client.is_closed:
+            with self._http_lock:
+                if self._http_client is None or self._http_client.is_closed:
+                    self._http_client = httpx.Client(
+                        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+                        http2=False,
+                    )
+        return self._http_client
 
     # Dynamic config properties so runtime env/setting overrides take effect immediately
     @property
@@ -430,25 +443,25 @@ class LLMService:
             "max_tokens": max_tokens,
             "response_format": {"type": "json_object"},
         }
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(url, headers=headers, json=payload)
-            if resp.status_code == 400 and self.provider in {"groq", "openai_compatible"}:
-                # Some reasoning/local models reject response_format=json_object — retry once without it
-                payload.pop("response_format", None)
-                resp = client.post(url, headers=headers, json=payload)
-            if resp.status_code >= 400:
-                detail = ""
-                try:
-                    err_body = resp.json()
-                    detail = str((err_body.get("error") or {}).get("message") or err_body)[:300]
-                except Exception:
-                    detail = (resp.text or "")[:300]
-                raise httpx.HTTPStatusError(
-                    f"HTTP {resp.status_code} from {url}: {detail}",
-                    request=resp.request,
-                    response=resp,
-                )
-            body = resp.json()
+        client = self._get_http_client()
+        resp = client.post(url, headers=headers, json=payload, timeout=timeout)
+        if resp.status_code == 400 and self.provider in {"groq", "openai_compatible"}:
+            # Some reasoning/local models reject response_format=json_object — retry once without it
+            payload.pop("response_format", None)
+            resp = client.post(url, headers=headers, json=payload, timeout=timeout)
+        if resp.status_code >= 400:
+            detail = ""
+            try:
+                err_body = resp.json()
+                detail = str((err_body.get("error") or {}).get("message") or err_body)[:300]
+            except Exception:
+                detail = (resp.text or "")[:300]
+            raise httpx.HTTPStatusError(
+                f"HTTP {resp.status_code} from {url}: {detail}",
+                request=resp.request,
+                response=resp,
+            )
+        body = resp.json()
 
         content = body["choices"][0]["message"]["content"]
         usage = body.get("usage") or {}
@@ -485,10 +498,10 @@ class LLMService:
             "anthropic-version": "2023-06-01",
             "Content-Type": "application/json",
         }
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(url, headers=headers, json=payload)
-            resp.raise_for_status()
-            body = resp.json()
+        client = self._get_http_client()
+        resp = client.post(url, headers=headers, json=payload, timeout=timeout)
+        resp.raise_for_status()
+        body = resp.json()
 
         blocks = body.get("content") or []
         text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
