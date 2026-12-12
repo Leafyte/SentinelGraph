@@ -157,6 +157,12 @@ async function write<T>(call: () => Promise<{ data: T }>): Promise<T> {
 export const apiClient = {
   getHealth: () => read(() => api.get('/health', { timeout: 60000 }), (snap) => snap.health),
 
+  listEntities: (search?: string, limit = 10) =>
+    read(
+      () => api.get<{ items: Array<{ customer_id: string; full_name: string; risk_tier: string; kyc_status: string; primary_account_id: string | null; account_ids: string[] }> }>('/entities', { params: { search: search || undefined, limit } }),
+      () => ({ items: [] }),
+    ),
+
   getEntity: (entityId: string) => read(() => api.get<EntityProfile>(`/entities/${encodeURIComponent(entityId)}`), (snap) => {
     const entity = (snap.entities || {})[entityId];
     if (!entity) throw new Error('Entity Explorer is unavailable for this identifier in the offline snapshot. Reconnect to the backend to load ledger details.');
@@ -242,14 +248,14 @@ export const apiClient = {
     fd.append('file', file);
     fd.append('institution_name', institutionName);
     if (columnMapping) fd.append('column_mapping_json', JSON.stringify(columnMapping));
-    return write(() => api.post<any>('/ingestion/preview', fd, { headers: { 'Content-Type': 'multipart/form-data' } }));
+    return write(() => api.post<any>('/ingestion/preview', fd, { headers: { 'Content-Type': undefined } }));
   },
   importUpload: (file: File, institutionName = 'Susheva Bank', columnMapping?: Record<string, string>) => {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('institution_name', institutionName);
     if (columnMapping) fd.append('column_mapping_json', JSON.stringify(columnMapping));
-    return write(() => api.post<any>('/ingestion/import', fd, { headers: { 'Content-Type': 'multipart/form-data' } }));
+    return write(() => api.post<any>('/ingestion/import', fd, { headers: { 'Content-Type': undefined } }));
   },
   getIngestionBatches: () => write(() => api.get<any[]>('/ingestion/batches')),
   syncSyntheticConnector: () => write(() => api.post<any>('/ingestion/connector/sync')),

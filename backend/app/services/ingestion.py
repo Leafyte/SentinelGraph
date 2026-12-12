@@ -9,6 +9,7 @@ import csv
 import datetime
 import io
 import json
+import re
 import uuid
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
@@ -23,21 +24,29 @@ from app.services.money import fmt_money, parse_strict_positive_decimal, to_deci
 
 # Canonical field aliases for automatic multi-bank schema mapping
 FIELD_ALIASES: Dict[str, List[str]] = {
-    "txn_id": ["txn_id", "transaction_id", "id", "tx_id", "ref_no", "tran_id"],
+    "txn_id": ["txn_id", "transaction_id", "id", "tx_id", "ref_no", "tran_id", "txn_ref", "utr_no"],
     "sender_account": [
-        "sender_account", "sender_account_id", "from_account", "debit_account",
-        "source_account", "payer_account", "remitter_account", "sender",
+        "sender_account", "sender_account_id", "from_account", "from_account_id", "debit_account",
+        "source_account", "source_account_id", "payer_account", "remitter_account", "sender",
+        "origin_account", "account", "sender_id",
     ],
     "receiver_account": [
-        "receiver_account", "receiver_account_id", "to_account", "credit_account",
-        "destination_account", "payee_account", "beneficiary_account", "receiver",
+        "receiver_account", "receiver_account_id", "to_account", "to_account_id", "credit_account",
+        "destination_account", "dest_account", "dest_account_id", "payee_account", "beneficiary_account",
+        "beneficiary", "receiver", "receiver_id",
     ],
-    "amount": ["amount", "txn_amount", "transaction_amount", "value", "amount_inr", "debit_amount"],
-    "currency": ["currency", "ccy", "curr"],
-    "timestamp": ["timestamp", "txn_time", "transaction_date", "date", "value_date", "datetime", "created_at"],
+    "amount": [
+        "amount", "txn_amount", "transaction_amount", "value", "amount_inr", "debit_amount",
+        "amount_paid", "amount_received", "transfer_amount", "sum",
+    ],
+    "currency": ["currency", "ccy", "curr", "payment_currency", "receiving_currency"],
+    "timestamp": [
+        "timestamp", "txn_time", "transaction_date", "transaction_time", "date", "value_date",
+        "datetime", "date_time", "created_at", "tx_date", "time",
+    ],
     "txn_type": ["txn_type", "transaction_type", "type", "mode", "payment_mode", "payment_format"],
     "channel": ["channel", "payment_channel", "medium"],
-    "payment_reference": ["payment_reference", "utr", "rrn", "reference", "ref", "upi_ref", "narration"],
+    "payment_reference": ["payment_reference", "utr", "rrn", "reference", "ref", "upi_ref", "narration", "remarks"],
     "source_institution": ["source_institution", "institution", "bank", "bank_name", "psp", "from_bank"],
     "txn_status": ["txn_status", "status", "state"],
     "evidence_ref": ["evidence_ref", "evidence_id", "complaint_ref"],
@@ -134,8 +143,12 @@ def _extract_raw_rows(filename: str, content: bytes) -> Tuple[str, List[str], Li
     raise ValueError("Unsupported file format. Upload .csv, .json, or .xlsx files.")
 
 
+def _normalize_header(h: str) -> str:
+    return re.sub(r"[\s\-/.]+", "_", h.strip().lower()).strip("_")
+
+
 def auto_detect_mapping(headers: List[str], overrides: Optional[Dict[str, str]] = None) -> Dict[str, Optional[str]]:
-    lower_map = {h.strip().lower(): h for h in headers}
+    lower_map = {_normalize_header(h): h for h in headers if h and h.strip()}
     mapping: Dict[str, Optional[str]] = {}
     for canonical, aliases in FIELD_ALIASES.items():
         if overrides and overrides.get(canonical):
@@ -143,8 +156,9 @@ def auto_detect_mapping(headers: List[str], overrides: Optional[Dict[str, str]] 
             continue
         found = None
         for alias in aliases:
-            if alias in lower_map:
-                found = lower_map[alias]
+            norm_alias = _normalize_header(alias)
+            if norm_alias in lower_map:
+                found = lower_map[norm_alias]
                 break
         mapping[canonical] = found
     return mapping

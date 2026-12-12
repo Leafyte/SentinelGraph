@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Search, UserRound, Network, Activity } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Search, UserRound, Network, Activity } from 'lucide-react';
 import { apiClient, isOffline } from '../api/client';
 import { EntityProfile } from '../types';
 import { NetworkGraphView } from '../components/NetworkGraphView';
@@ -9,70 +9,132 @@ import { alertTypeLabel, formatDateTime } from '../labels';
 const money = (amount: number, currency: string) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency || 'INR', maximumFractionDigits: 0 }).format(amount);
 
+interface QuickEntity {
+  customer_id: string;
+  full_name: string;
+  risk_tier: string;
+  kyc_status: string;
+  primary_account_id: string | null;
+  account_ids: string[];
+}
+
 export const EntityExplorerPage: React.FC = () => {
   const { entityId } = useParams();
-  const [term, setTerm] = useState('');
+  const navigate = useNavigate();
+  const [term, setTerm] = useState(entityId || '');
   const [entity, setEntity] = useState<EntityProfile | null>(null);
+  const [quickEntities, setQuickEntities] = useState<QuickEntity[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [searched, setSearched] = useState(false);
 
-  useEffect(() => {
-    if (!entityId) return;
-    setTerm(entityId);
-    setLoading(true);
-    setError('');
-    setSearched(true);
-    setEntity(null);
-    apiClient
-      .getEntity(entityId)
-      .then(setEntity)
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-      .finally(() => setLoading(false));
-  }, [entityId]);
-
-  const search = async (value = term) => {
-    const id = value.trim();
+  const loadEntity = useCallback(async (rawId: string) => {
+    const id = rawId.trim();
     if (!id) return;
     setTerm(id);
     setLoading(true);
     setError('');
     setSearched(true);
-    setEntity(null);
     try {
-      setEntity(await apiClient.getEntity(id));
+      const data = await apiClient.getEntity(id);
+      setEntity(data);
     } catch (err) {
+      setEntity(null);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    apiClient
+      .listEntities('', 8)
+      .then((res) => setQuickEntities(res.items || []))
+      .catch(() => setQuickEntities([]));
+  }, []);
+
+  useEffect(() => {
+    if (!entityId) return;
+    void loadEntity(entityId);
+  }, [entityId, loadEntity]);
+
+  const handleSubmitSearch = (value = term) => {
+    const id = value.trim();
+    if (!id) return;
+    if (entityId) {
+      if (id !== entityId) {
+        navigate(`/entities/${encodeURIComponent(id)}`);
+      } else {
+        void loadEntity(id);
+      }
+    } else {
+      void loadEntity(id);
     }
   };
 
   return (
     <div className="space-y-5">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void search();
-        }}
-        className="flex flex-col sm:flex-row gap-2"
-      >
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#898989]" />
-          <input
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Enter Customer ID or Account ID (e.g. CUST_0220 or ACC_CUST_0220_1)"
-            className="w-full pl-10 pr-4 py-2.5 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#009bbe]/30 focus:border-[#009bbe]"
-          />
+      {entityId && (
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/search')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#dedede] bg-white hover:border-[#009bbe] hover:text-[#007795] font-mono text-xs font-bold uppercase text-[#4d4d4d] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Search
+          </button>
+          <span className="font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-[5px] bg-[#f0fbfe] text-[#005870] border border-[#b1f8ff]">
+            ENTITY EXPLORER
+          </span>
         </div>
-        <button
-          disabled={!term.trim() || loading}
-          className="px-5 py-2.5 rounded-[6px] bg-[#009bbe] hover:bg-[#007795] text-white font-mono text-xs font-bold uppercase disabled:opacity-40 transition-colors"
+      )}
+
+      <div className="space-y-2.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmitSearch();
+          }}
+          className="flex flex-col sm:flex-row gap-2"
         >
-          {loading ? 'Searching…' : 'Explore Entity'}
-        </button>
-      </form>
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#898989]" />
+            <input
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Search by Customer Name, Customer ID (CUST_0001), Account ID, or Txn ID…"
+              className="w-full pl-10 pr-4 py-2.5 rounded-[6px] border border-[#dedede] bg-white font-mono text-xs text-[#070707] focus:outline-none focus:ring-2 focus:ring-[#009bbe]/30 focus:border-[#009bbe]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!term.trim() || loading}
+            className="px-5 py-2.5 rounded-[6px] bg-[#009bbe] hover:bg-[#007795] text-white font-mono text-xs font-bold uppercase disabled:opacity-40 transition-colors"
+          >
+            {loading ? 'Searching…' : 'Explore Entity'}
+          </button>
+        </form>
+
+        {quickEntities.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[10px] font-bold uppercase text-[#898989] mr-1">Quick pick:</span>
+            {quickEntities.map((q) => {
+              const targetId = q.primary_account_id || q.customer_id;
+              return (
+                <button
+                  key={q.customer_id}
+                  type="button"
+                  onClick={() => handleSubmitSearch(targetId)}
+                  className="px-2.5 py-1 rounded-[5px] border border-[#dedede] bg-white hover:border-[#009bbe] hover:bg-[#f0fbfe] text-[11px] font-mono text-[#333333] hover:text-[#005870] transition-colors"
+                >
+                  <span className="font-bold">{q.full_name}</span>{' '}
+                  <span className="text-[#898989]">({q.customer_id})</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {isOffline() && (
         <div className="rounded-xl border border-[#ffccc4] bg-[#ffece8] p-4 text-[#ba2c2a] font-mono text-xs">
@@ -201,7 +263,23 @@ export const EntityExplorerPage: React.FC = () => {
                   {entity.transactions.map((t) => (
                     <tr key={t.txn_id} className="hover:bg-[#f5f5f5]">
                       <td className="p-3 font-mono font-bold text-[#070707]">{t.txn_id}</td>
-                      <td className="p-3 font-mono text-[#333333]">{t.sender_account_id} → {t.receiver_account_id}</td>
+                      <td className="p-3 font-mono text-[#333333]">
+                        <button
+                          type="button"
+                          onClick={() => handleSubmitSearch(t.sender_account_id)}
+                          className="hover:text-[#009bbe] hover:underline"
+                        >
+                          {t.sender_account_id}
+                        </button>
+                        <span className="mx-1 text-[#009bbe] font-bold">→</span>
+                        <button
+                          type="button"
+                          onClick={() => handleSubmitSearch(t.receiver_account_id)}
+                          className="hover:text-[#009bbe] hover:underline"
+                        >
+                          {t.receiver_account_id}
+                        </button>
+                      </td>
                       <td className="p-3 font-mono font-bold text-[#070707]">{money(t.amount, t.currency)}</td>
                       <td className="p-3 text-[#4d4d4d]">{t.channel} · {t.txn_type}</td>
                       <td className="p-3 font-mono text-[11px] text-[#696969] whitespace-nowrap">{t.timestamp ? formatDateTime(t.timestamp) : '—'}</td>
