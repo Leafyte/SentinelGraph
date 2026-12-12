@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Copy, Check, Download } from 'lucide-react';
+import { Copy, Check, Download, FileText } from 'lucide-react';
 import { TIER_LABEL } from '../labels';
+import { apiClient } from '../api/client';
 
 interface SarReportViewerProps {
   reportText?: string;
@@ -11,6 +12,20 @@ interface SarReportViewerProps {
 export const SarReportViewer: React.FC<SarReportViewerProps> = ({ reportText, sarJson, caseId }) => {
   const [copied, setCopied] = useState(false);
   const [showRaw, setShowRaw] = useState(true);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setPdfError(null);
+    try {
+      await apiClient.downloadCaseReport(caseId, 'pdf');
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : 'PDF download failed.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   const handleCopy = () => {
     if (!reportText) return;
@@ -172,13 +187,27 @@ export const SarReportViewer: React.FC<SarReportViewerProps> = ({ reportText, sa
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-[5px] bg-[#009bbe] hover:bg-[#007795] text-white font-mono text-[10px] font-bold uppercase"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-[5px] border border-[#dedede] bg-white hover:border-[#009bbe] text-[#333333] font-mono text-[10px] font-bold uppercase"
             >
               <Download className="h-3 w-3" />
               Download .md
             </button>
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={downloadingPdf}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-[5px] bg-[#e74a44] hover:bg-[#ba2c2a] disabled:opacity-50 text-white font-mono text-[10px] font-bold uppercase"
+            >
+              <FileText className="h-3 w-3" />
+              {downloadingPdf ? 'Generating PDF…' : 'Download PDF Dossier'}
+            </button>
           </div>
         </div>
+        {pdfError && (
+          <div className="px-5 py-2 bg-[#ffece8] border-b border-[#ffccc4] font-mono text-[11px] text-[#ba2c2a]">
+            [!] {pdfError}
+          </div>
+        )}
         {showRaw && (
           <pre className="p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#333333] bg-white overflow-x-auto max-h-[520px] overflow-y-auto">
             {reportText}
